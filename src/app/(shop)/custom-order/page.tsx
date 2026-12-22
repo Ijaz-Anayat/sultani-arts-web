@@ -27,8 +27,7 @@ export default async function CustomOrderPage() {
               </p>
               <h1 className="mt-2 font-serif text-4xl sm:text-5xl">Custom calligraphy</h1>
               <p className="mt-4 font-sans text-sm leading-7 text-muted">
-                Choose a medium and size, then share the words you would like us to write. Your
-                frame options and total update with each choice.
+                Choose a medium and size, then share the words you would like us to write.
               </p>
             </div>
             <div className="relative aspect-[5/3] overflow-hidden bg-parchment lg:aspect-[4/3]">

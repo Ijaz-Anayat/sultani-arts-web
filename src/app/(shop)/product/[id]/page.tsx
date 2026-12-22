@@ -6,7 +6,7 @@ import { ProductReviews } from "@/components/product-reviews";
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { startingPrice } from "@/lib/pricing";
 import { isSizeInStock } from "@/lib/product-sizes";
-import { getFrames, getGlobalDiscountPercent, getProductById, getReviewsForProduct } from "@/lib/queries";
+import { getGlobalDiscountPercent, getProductById, getReviewsForProduct } from "@/lib/queries";
 import { resolveProductImage } from "@/lib/site-images";
 import { SITE_NAME, absoluteUrl, pageMetadata } from "@/lib/seo";
 import { isValidObjectId } from "@/lib/utils";
@@ -59,10 +59,7 @@ export default async function ProductPage({
 
   const product = await getProductById(id).catch(() => null);
   if (!product) notFound();
-  const [reviews, frames] = await Promise.all([
-    getReviewsForProduct(id).catch(() => []),
-    getFrames().catch(() => []),
-  ]);
+  const reviews = await getReviewsForProduct(id).catch(() => []);
 
   const globalDiscountPercent = await getGlobalDiscountPercent().catch(() => 0);
   const price = startingPrice(product.sizes, globalDiscountPercent, product.discountPercent);
@@ -110,7 +107,7 @@ export default async function ProductPage({
       />
       <div className="mx-auto max-w-5xl">
         <RevealOnScroll>
-          <ProductDetails product={product} frames={frames} />
+          <ProductDetails product={product} />
         </RevealOnScroll>
         <ProductReviews reviews={reviews} />
       </div>

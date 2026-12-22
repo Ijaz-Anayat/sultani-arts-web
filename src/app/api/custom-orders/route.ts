@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { getCustomOrderOptions } from "@/lib/custom-order-options";
-import { frameMatchesSize } from "@/lib/frames";
+// import { frameMatchesSize } from "@/lib/frames";
 import { notifyNewOrder } from "@/lib/notify-order";
 import { Order } from "@/models/Order";
 
@@ -74,26 +74,16 @@ export async function POST(request: Request) {
     }
 
     await connectDB();
-    let frame: (typeof options.frames)[number] | undefined;
-    if (body.frameId) {
-      frame = options.frames.find((entry) => entry._id === body.frameId);
-      if (!frame || !frameMatchesSize(frame.sizeLabel, size.label)) {
-        return NextResponse.json({ error: "That frame does not fit the selected painting size" }, { status: 400 });
-      }
-    }
-
-    const totalAmount = size.price + (frame?.price ?? 0);
+    // Frame selection and frame pricing are temporarily disabled.
+    const totalAmount = size.price;
     const item = {
       title: `Custom ${paintingType.name} commission`,
       size: size.label,
       price: totalAmount,
       quantity: 1,
-      frameColor: frame?.color,
-      framePrice: frame?.price,
       paintingType: paintingType.name,
       requestedText,
       designNotes: designNotes || undefined,
-      frameSize: frame?.sizeLabel,
       referenceImageUrl: referenceImageUrl || undefined,
     };
     const customer = { name, phone, address, city };

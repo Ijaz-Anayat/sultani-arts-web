@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, Frame as FrameIcon, ImagePlus, X } from "lucide-react";
-import { framesForSize } from "@/lib/frames";
+import { Check, ImagePlus, X } from "lucide-react";
+// import { framesForSize } from "@/lib/frames";
 import type { CustomOrderOptions } from "@/lib/custom-order-options";
 import { formatPrice } from "@/lib/pricing";
 
@@ -19,8 +19,6 @@ export function CustomOrderForm({ options }: Props) {
   const firstType = options.paintingTypes[0];
   const [typeSlug, setTypeSlug] = useState(firstType?.slug ?? "");
   const [sizeLabel, setSizeLabel] = useState(firstType?.sizes[0]?.label ?? "");
-  const [frameEnabled, setFrameEnabled] = useState(false);
-  const [frameId, setFrameId] = useState("");
   const [requestedText, setRequestedText] = useState("");
   const [designNotes, setDesignNotes] = useState("");
   const [referenceImageUrl, setReferenceImageUrl] = useState("");
@@ -34,31 +32,24 @@ export function CustomOrderForm({ options }: Props) {
 
   const selectedType = options.paintingTypes.find((type) => type.slug === typeSlug) ?? firstType;
   const selectedSize = selectedType?.sizes.find((size) => size.label === sizeLabel) ?? selectedType?.sizes[0];
-  const availableFrames = selectedSize ? framesForSize(options.frames, selectedSize.label) : [];
-  const selectedFrame = frameEnabled ? availableFrames.find((frame) => frame._id === frameId) : undefined;
-  const total = (selectedSize?.price ?? 0) + (selectedFrame?.price ?? 0);
+  const sizeCategories = ["Small", "Medium", "Large"] as const;
+  const selectedCategory = sizeCategories.find((category) =>
+    selectedSize?.label.toLowerCase().startsWith(category.toLowerCase()),
+  ) ?? "Small";
+  const categorySizes = selectedType?.sizes.filter((size) =>
+    size.label.toLowerCase().startsWith(selectedCategory.toLowerCase()),
+  ) ?? [];
+  const total = selectedSize?.price ?? 0;
 
   function selectType(nextTypeSlug: string) {
     const nextType = options.paintingTypes.find((type) => type.slug === nextTypeSlug);
     const nextSizeLabel = nextType?.sizes[0]?.label ?? "";
     setTypeSlug(nextTypeSlug);
     setSizeLabel(nextSizeLabel);
-    setFrameId(
-      frameEnabled
-        ? framesForSize(options.frames, nextSizeLabel)[0]?._id ?? ""
-        : "",
-    );
   }
 
   function selectSize(nextSizeLabel: string) {
     setSizeLabel(nextSizeLabel);
-    const nextFrames = framesForSize(options.frames, nextSizeLabel);
-    setFrameId(frameEnabled ? nextFrames[0]?._id ?? "" : "");
-  }
-
-  function toggleFrame(enabled: boolean) {
-    setFrameEnabled(enabled);
-    setFrameId(enabled ? availableFrames[0]?._id ?? "" : "");
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -73,7 +64,6 @@ export function CustomOrderForm({ options }: Props) {
         body: JSON.stringify({
           paintingTypeSlug: selectedType?.slug,
           size: selectedSize?.label,
-          frameId: selectedFrame?._id,
           requestedText,
           designNotes,
           referenceImageUrl,
@@ -126,17 +116,21 @@ export function CustomOrderForm({ options }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <section className="space-y-8">
-        <div>
-          <label htmlFor="painting-type" className="font-sans text-[0.65rem] tracking-[0.22em] text-muted uppercase">
+    <form onSubmit={onSubmit} className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="flex flex-col">
+        <div className="order-3 border-t border-line pt-6">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-7 w-7 items-center justify-center border border-gold font-serif text-sm text-burnt-orange">3</span>
+            <h2 className="font-serif text-xl">Choose your artwork</h2>
+          </div>
+          <label htmlFor="painting-type" className="font-sans text-[0.65rem] tracking-[0.18em] text-muted uppercase">
             Painting type
           </label>
           <select
             id="painting-type"
             value={selectedType.slug}
             onChange={(event) => selectType(event.target.value)}
-            className="mt-2 w-full border border-line bg-ivory px-4 py-3 font-serif text-lg outline-none focus:border-gold"
+            className="mt-2 w-full border border-line bg-white px-4 py-3.5 font-serif text-lg shadow-[0_1px_0_rgba(46,42,34,0.04)] outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10"
           >
             {options.paintingTypes.map((type) => (
               <option key={type.slug} value={type.slug}>{type.name}</option>
@@ -147,72 +141,63 @@ export function CustomOrderForm({ options }: Props) {
           </p>
         </div>
 
-        <fieldset>
-          <legend className="font-sans text-[0.65rem] tracking-[0.22em] text-muted uppercase">Painting size</legend>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
-            {selectedType.sizes.map((size) => {
-              const active = size.label === selectedSize.label;
+        <div className="order-4 pt-5">
+          <p className="font-sans text-[0.65rem] tracking-[0.18em] text-muted uppercase">
+            Painting size
+          </p>
+          <div className="mt-2 grid grid-cols-3 border border-line bg-ivory" role="group" aria-label="Size category">
+            {sizeCategories.map((category) => {
+              const hasCategory = selectedType.sizes.some((size) =>
+                size.label.toLowerCase().startsWith(category.toLowerCase()),
+              );
+              const active = selectedCategory === category;
               return (
                 <button
-                  key={size.label}
+                  key={category}
                   type="button"
+                  disabled={!hasCategory}
                   aria-pressed={active}
-                  onClick={() => selectSize(size.label)}
-                  className={`min-h-24 border px-4 py-3 text-left transition-colors ${active ? "border-ink bg-cream" : "border-line bg-ivory hover:border-gold"}`}
+                  onClick={() => {
+                    const firstSize = selectedType.sizes.find((size) =>
+                      size.label.toLowerCase().startsWith(category.toLowerCase()),
+                    );
+                    if (firstSize) selectSize(firstSize.label);
+                  }}
+                  className={`min-h-11 px-2 font-sans text-xs tracking-[0.12em] uppercase transition-colors disabled:opacity-40 ${
+                    active ? "bg-ink text-ivory" : "bg-white text-ink hover:bg-cream"
+                  } ${category !== "Small" ? "border-l border-line" : ""}`}
                 >
-                  <span className="block font-serif text-lg">{size.label.split(" ")[0]}</span>
-                  <span className="mt-1 block font-sans text-[0.62rem] tracking-[0.08em] text-muted uppercase">
-                    {dimensionsForSize(size.label)}
-                  </span>
-                  <span className="mt-3 block font-sans text-sm">From {formatPrice(size.price)}</span>
+                  {category}
                 </button>
               );
             })}
           </div>
-        </fieldset>
-
-        <section className="border-t border-line pt-6">
-          <label className="flex cursor-pointer items-center justify-between gap-4">
-            <span>
-              <span className="block font-serif text-xl">Include a frame</span>
-              <span className="mt-1 block font-sans text-xs text-muted">Frame dimensions follow the selected painting size.</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={frameEnabled}
-              onChange={(event) => toggleFrame(event.target.checked)}
-              className="h-5 w-5 accent-ink"
-              aria-label="Include a frame"
-            />
-          </label>
-          {frameEnabled && availableFrames.length > 0 ? (
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              {availableFrames.map((frame) => {
-                const active = frame._id === frameId;
-                return (
-                  <button
-                    key={frame._id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFrameId(frame._id)}
-                    className={`border px-3 py-3 text-left transition-colors ${active ? "border-ink bg-cream" : "border-line bg-ivory hover:border-gold"}`}
-                  >
-                    <FrameIcon size={16} strokeWidth={1.5} className="text-burnt-orange" />
-                    <span className="mt-2 block font-serif text-base">{frame.color}</span>
-                    <span className="mt-1 block font-sans text-[0.62rem] text-muted">Fits {dimensionsForSize(frame.sizeLabel)}</span>
-                    <span className="mt-2 block font-sans text-sm">+ {formatPrice(frame.price)}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {categorySizes.length > 0 ? (
+            <label htmlFor="painting-size" className="mt-3 block">
+              <span className="sr-only">{selectedCategory} painting sizes</span>
+              <select
+                id="painting-size"
+                value={selectedSize.label}
+                onChange={(event) => selectSize(event.target.value)}
+                className="w-full border border-line bg-white px-4 py-3.5 font-serif text-lg shadow-[0_1px_0_rgba(46,42,34,0.04)] outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10"
+              >
+                {categorySizes.map((size) => (
+                  <option key={size.label} value={size.label}>
+                    {dimensionsForSize(size.label)} · From {formatPrice(size.price)}
+                  </option>
+                ))}
+              </select>
+            </label>
           ) : null}
-          {frameEnabled && availableFrames.length === 0 ? (
-            <p className="mt-3 font-sans text-sm text-muted">No frames are available for this size. You can continue without one.</p>
-          ) : null}
-        </section>
+        </div>
 
-        <div className="border-t border-line pt-6">
-          <h2 className="font-serif text-2xl">Your calligraphy</h2>
+        {/* Frame selection is temporarily disabled. */}
+
+        <div className="order-1 pb-7">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="flex h-7 w-7 items-center justify-center border border-gold font-serif text-sm text-burnt-orange">1</span>
+            <h2 className="font-serif text-xl">Describe your calligraphy</h2>
+          </div>
           <label htmlFor="requested-text" className="mt-4 block font-sans text-[0.65rem] tracking-[0.18em] text-muted uppercase">
             Verse, name, or phrase
           </label>
@@ -223,7 +208,7 @@ export function CustomOrderForm({ options }: Props) {
             value={requestedText}
             onChange={(event) => setRequestedText(event.target.value)}
             placeholder="Enter the text you would like written"
-            className="mt-2 w-full border border-line bg-ivory px-4 py-3 font-serif text-lg outline-none focus:border-gold"
+            className="mt-2 w-full border border-line bg-white px-4 py-3.5 font-serif text-lg outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10"
           />
           <label htmlFor="design-notes" className="mt-5 block font-sans text-[0.65rem] tracking-[0.18em] text-muted uppercase">
             Design notes <span className="normal-case tracking-normal">(optional)</span>
@@ -235,11 +220,15 @@ export function CustomOrderForm({ options }: Props) {
             value={designNotes}
             onChange={(event) => setDesignNotes(event.target.value)}
             placeholder="Preferred colours, layout, or other details"
-            className="mt-2 w-full resize-y border border-line bg-ivory px-4 py-3 font-sans text-sm leading-6 outline-none focus:border-gold"
+            className="mt-2 w-full resize-y border border-line bg-white px-4 py-3 font-sans text-sm leading-6 outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10"
           />
         </div>
 
-        <div className="border-t border-line pt-6">
+        <div className="order-2 border-t border-line pt-6">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-7 w-7 items-center justify-center border border-gold font-serif text-sm text-burnt-orange">2</span>
+            <h2 className="font-serif text-xl">Add a reference</h2>
+          </div>
           <label htmlFor="reference-image" className="font-sans text-[0.65rem] tracking-[0.18em] text-muted uppercase">
             Reference image <span className="normal-case tracking-normal">(optional)</span>
           </label>
@@ -268,7 +257,7 @@ export function CustomOrderForm({ options }: Props) {
               </button>
             </div>
           ) : (
-            <label htmlFor="reference-image" className="mt-3 flex min-h-12 w-fit cursor-pointer items-center gap-2 border border-line bg-ivory px-4 py-3 font-sans text-xs tracking-[0.12em] uppercase hover:border-gold">
+            <label htmlFor="reference-image" className="mt-3 flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-gold/70 bg-cream/35 px-5 py-5 text-center font-sans text-xs tracking-[0.12em] text-ink uppercase transition-colors hover:border-gold hover:bg-cream/70">
               <ImagePlus size={16} strokeWidth={1.5} />
               {uploadingReference ? "Uploading image…" : "Choose reference image"}
               <input
@@ -316,19 +305,15 @@ export function CustomOrderForm({ options }: Props) {
         </div>
       </section>
 
-      <aside className="order-2 border border-line bg-cream/40 p-5 sm:p-6 lg:sticky lg:top-28 lg:order-none lg:self-start">
+      <aside className="order-2 border border-line bg-cream/45 p-5 shadow-[0_12px_35px_rgba(46,42,34,0.06)] sm:p-6 lg:sticky lg:top-28 lg:order-none lg:self-start">
         <p className="font-sans text-[0.62rem] tracking-[0.22em] text-burnt-orange uppercase">Order summary</p>
         <h2 className="mt-2 font-serif text-2xl">Your commission</h2>
-        <dl className="mt-5 space-y-3 border-y border-line py-4 font-sans text-sm">
-          <div className="flex justify-between gap-4"><dt className="text-muted">Type</dt><dd className="text-right">{selectedType.name}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">Size</dt><dd className="text-right">{dimensionsForSize(selectedSize.label)}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">Painting</dt><dd className="text-right">{formatPrice(selectedSize.price)}</dd></div>
-          {selectedFrame ? (
-            <div className="flex justify-between gap-4"><dt className="text-muted">{selectedFrame.color} frame · {dimensionsForSize(selectedFrame.sizeLabel)}</dt><dd className="text-right">{formatPrice(selectedFrame.price)}</dd></div>
-          ) : (
-            <div className="flex justify-between gap-4"><dt className="text-muted">Frame</dt><dd className="text-right">Not included</dd></div>
-          )}
-          <div className="flex justify-between gap-4"><dt className="text-muted">Calligraphy</dt><dd className="max-w-[65%] text-right">{requestedText.trim() || "Your chosen text"}</dd></div>
+        <dl className="mt-5 divide-y divide-line border-y border-line font-sans text-sm">
+          <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Type</dt><dd className="text-right font-medium text-ink">{selectedType.name}</dd></div>
+          <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Size</dt><dd className="text-right font-medium text-ink">{dimensionsForSize(selectedSize.label)}</dd></div>
+          <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Painting</dt><dd className="text-right font-medium text-ink">{formatPrice(selectedSize.price)}</dd></div>
+          {/* Frame pricing is temporarily disabled. */}
+          <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Calligraphy</dt><dd className="max-w-[65%] text-right text-ink">{requestedText.trim() || "Your chosen text"}</dd></div>
         </dl>
         <div className="flex items-baseline justify-between gap-4 pt-4">
           <span className="font-sans text-xs tracking-[0.16em] uppercase">Estimated total</span>
@@ -337,16 +322,19 @@ export function CustomOrderForm({ options }: Props) {
         <p className="mt-3 font-sans text-xs leading-5 text-muted">The studio will confirm your design and delivery details after receiving the commission.</p>
       </aside>
 
-      <section className="order-3 border-t border-line pt-6 lg:order-none lg:col-start-1">
-        <h2 className="font-serif text-2xl">Delivery details</h2>
+      <section className="order-3 border-t border-line pt-7 lg:order-none lg:col-start-1">
+        <div className="mb-5 flex items-center gap-3">
+          <span className="flex h-7 w-7 items-center justify-center border border-gold font-serif text-sm text-burnt-orange">4</span>
+          <h2 className="font-serif text-xl">Delivery details</h2>
+        </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <input required maxLength={100} autoComplete="name" placeholder="Full name" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} className="border border-line bg-ivory px-4 py-3 outline-none focus:border-gold" />
-          <input required maxLength={32} autoComplete="tel" placeholder="Phone" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} className="border border-line bg-ivory px-4 py-3 outline-none focus:border-gold" />
-          <input required maxLength={100} autoComplete="address-level2" placeholder="City" value={customer.city} onChange={(event) => setCustomer({ ...customer, city: event.target.value })} className="border border-line bg-ivory px-4 py-3 outline-none focus:border-gold" />
-          <input required maxLength={300} autoComplete="street-address" placeholder="Delivery address" value={customer.address} onChange={(event) => setCustomer({ ...customer, address: event.target.value })} className="border border-line bg-ivory px-4 py-3 outline-none focus:border-gold sm:col-span-2" />
+          <input required maxLength={100} autoComplete="name" placeholder="Full name" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} className="h-12 border border-line bg-white px-4 outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10" />
+          <input required maxLength={32} autoComplete="tel" placeholder="Phone" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} className="h-12 border border-line bg-white px-4 outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10" />
+          <input required maxLength={100} autoComplete="address-level2" placeholder="City" value={customer.city} onChange={(event) => setCustomer({ ...customer, city: event.target.value })} className="h-12 border border-line bg-white px-4 outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10" />
+          <input required maxLength={300} autoComplete="street-address" placeholder="Delivery address" value={customer.address} onChange={(event) => setCustomer({ ...customer, address: event.target.value })} className="h-12 border border-line bg-white px-4 outline-none transition-all hover:border-gold focus:border-gold focus:ring-2 focus:ring-gold/10 sm:col-span-2" />
         </div>
         {error ? <p role="alert" className="mt-4 font-sans text-sm text-burnt-orange">{error}</p> : null}
-        <button type="submit" disabled={pending || uploadingReference || (frameEnabled && availableFrames.length > 0 && !selectedFrame)} className="mt-5 w-full bg-ink px-5 py-3.5 font-sans text-[0.68rem] tracking-[0.2em] text-ivory uppercase transition-colors hover:bg-burnt-orange disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto">
+        <button type="submit" disabled={pending || uploadingReference} className="mt-5 w-full min-h-12 bg-ink px-6 py-3.5 font-sans text-[0.68rem] tracking-[0.2em] text-ivory uppercase transition-colors hover:bg-burnt-orange disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto">
           {pending ? "Submitting commission…" : `Place custom order · ${formatPrice(total)}`}
         </button>
       </section>
