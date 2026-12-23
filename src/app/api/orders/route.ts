@@ -15,14 +15,77 @@ import { Order } from "@/models/Order";
 import { Frame } from "@/models/Frame";
 import { Product } from "@/models/Product";
 
-export async function GET() {
+export async function GET(request: Request) {
   const { error } = await requireAdmin();
   if (error) return error;
 
   try {
     await connectDB();
-    const orders = await Order.find().sort({ createdAt: -1 }).lean();
-    return NextResponse.json(serialize(orders));
+    const url = new URL(request.url);
+    const page = Math.max(1, Number(url.searchParams.get("page") ?? 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") ?? 25) || 25));
+    const search = url.searchParams.get("q")?.trim() ?? "";
+    const source = url.searchParams.get("source") ?? "";
+    const fulfillmentStatus = url.searchParams.get("fulfillmentStatus") ?? "";
+    const dateFrom = url.searchParams.get("dateFrom") ?? "";
+    const dateTo = url.searchParams.get("dateTo") ?? "";
+    const sort = url.searchParams.get("sort") ?? "newest";
+
+    const mongoQuery: Record<string, unknown> = {};
+    if (source && ["Website", "Instagram", "WhatsApp", "Other"].includes(source)) {
+      mongoQuery.source = source;
+    }
+    if (fulfillmentStatus === "Pending" || fulfillmentStatus === "Fulfilled") {
+      mongoQuery.fulfillmentStatus = fulfillmentStatus;
+    }
+    if (dateFrom || dateTo) {
+      const dateQuery: Record<string, Date> = {};
+      if (dateFrom) dateQuery.$gte = new Date(`${dateFrom}T00:00:00.000Z`);
+      if (dateTo) dateQuery.$lte = new Date(`${dateTo}T23:59:59.999Z`);
+      mongoQuery.$or = [{ orderDate: dateQuery }, { orderDate: null, createdAt: dateQuery }];
+    }
+
+    const total = await Order.countDocuments(mongoQuery);
+    const sortValue = sort === "oldest"
+      ? { orderDate: 1, createdAt: 1 }
+      : sort === "highest-profit"
+        ? { totalProfit: -1 }
+        : sort === "lowest-profit"
+          ? { totalProfit: 1 }
+          : { orderDate: -1, createdAt: -1 };
+
+    const documents = await Order.find(mongoQuery).sort(sortValue as never).lean();
+    const { mapAdminOrder } = await import("@/lib/admin-orders");
+    let mapped = documents.map((document) => mapAdminOrder(document));
+
+    if (search) {
+      const needle = search.toLowerCase();
+      mapped = mapped.filter((order) => [
+        order._id,
+        order.customerName,
+        order.productName,
+        order.address,
+        order.city,
+        order.country,
+      ].some((value) => value.toLowerCase().includes(needle)));
+    }
+
+    if (fulfillmentStatus === "Pending" || fulfillmentStatus === "Fulfilled") {
+      mapped = mapped.filter((order) => order.fulfillmentStatus === fulfillmentStatus);
+    }
+
+    const start = (page - 1) * limit;
+    const paged = mapped.slice(start, start + limit);
+
+    return NextResponse.json(serialize({
+      orders: paged,
+      pagination: {
+        page,
+        limit,
+        total: search || fulfillmentStatus ? mapped.length : total,
+        pages: Math.max(1, Math.ceil((search || fulfillmentStatus ? mapped.length : total) / limit)),
+      },
+    }));
   } catch (err) {
     console.error("List orders failed", err);
     return NextResponse.json({ error: "Failed to load orders" }, { status: 500 });
@@ -46,7 +109,90 @@ export async function POST(request: Request) {
         frameId?: string;
       }>;
       cashOnDelivery?: boolean;
+      source?: unknown;
+      orderDate?: unknown;
+      customerName?: unknown;
+      country?: unknown;
+      city?: unknown;
+      address?: unknown;
+      productName?: unknown;
+      size?: unknown;
+      quantity?: unknown;
+      productPrice?: unknown;
+      shippingCharge?: unknown;
+      expenses?: unknown;
+      advancePaid?: unknown;
+      fulfillmentStatus?: unknown;
     };
+
+    if (["Instagram", "WhatsApp", "Other"].includes(String(body.source))) {
+      const { error } = await requireAdmin();
+      if (error) return error;
+
+      const customerName = String(body.customerName ?? "").trim();
+      const productName = String(body.productName ?? "").trim();
+      const source = body.source as "Instagram" | "WhatsApp" | "Other";
+      const quantity = Number(body.quantity);
+      const productPrice = Number(body.productPrice);
+      const shippingCharge = Number(body.shippingCharge ?? 0);
+      const expenses = Number(body.expenses ?? 0);
+      const advancePaid = Number(body.advancePaid ?? 0);
+      const fulfillmentStatus = body.fulfillmentStatus === "Fulfilled" ? "Fulfilled" : "Pending";
+
+      if (!customerName || !productName) {
+        return NextResponse.json({ error: "Customer name and product name are required" }, { status: 400 });
+      }
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        return NextResponse.json({ error: "Quantity must be a positive integer" }, { status: 400 });
+      }
+      if (![productPrice, shippingCharge, expenses, advancePaid].every((value) => Number.isFinite(value) && value >= 0)) {
+        return NextResponse.json({ error: "Financial values must be finite non-negative numbers" }, { status: 400 });
+      }
+      if (advancePaid > productPrice * quantity + shippingCharge) {
+        return NextResponse.json({ error: "Advance paid exceeds the payable order total" }, { status: 400 });
+      }
+
+      await connectDB();
+      const { calculateOrderFinancials } = await import("@/lib/financials");
+      const financials = calculateOrderFinancials({ productPrice, quantity, shippingCharge, expenses, advancePaid });
+      const orderDate = body.orderDate ? new Date(String(body.orderDate)) : new Date();
+      if (Number.isNaN(orderDate.getTime())) {
+        return NextResponse.json({ error: "Invalid order date" }, { status: 400 });
+      }
+
+      const order = await Order.create({
+        customer: {
+          name: customerName,
+          phone: "",
+          address: String(body.address ?? "").trim(),
+          city: String(body.city ?? "").trim(),
+        },
+        items: [],
+        totalAmount: financials.orderRevenue + shippingCharge,
+        cashOnDelivery: false,
+        cashOnDeliveryFee: shippingCharge,
+        status: "pending",
+        orderDate,
+        source,
+        country: String(body.country ?? "").trim(),
+        productName,
+        size: String(body.size ?? "").trim(),
+        quantity,
+        productPrice,
+        shippingCharge,
+        expenses,
+        advancePaid,
+        fulfillmentStatus,
+        orderRevenue: financials.orderRevenue,
+        totalProfit: financials.totalProfit,
+        profitPerPiece: financials.profitPerPiece,
+        remainingAmount: financials.remainingAmount,
+      });
+
+      const { mapAdminOrder } = await import("@/lib/admin-orders");
+      return NextResponse.json(mapAdminOrder(order.toObject()), { status: 201 });
+    }
+
     const cashOnDelivery = body.cashOnDelivery === true;
 
     const name = body.customer?.name?.trim();

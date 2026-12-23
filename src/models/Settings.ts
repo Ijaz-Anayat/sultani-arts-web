@@ -15,6 +15,24 @@ const settingsSchema = new Schema({
     ],
     default: [],
   },
+  ownerShares: {
+    type: [
+      new Schema(
+        {
+          name: { type: String, required: true, trim: true },
+          percentage: { type: Number, required: true, min: 0, max: 100 },
+          active: { type: Boolean, default: true },
+        },
+        { _id: false },
+      ),
+    ],
+    default: [
+      { name: "Kaleem", percentage: 50, active: true },
+      { name: "Abdullah", percentage: 20, active: true },
+      { name: "Salman", percentage: 30, active: true },
+    ],
+  },
+  businessTimezone: { type: String, default: "Asia/Karachi" },
   updatedAt: { type: Date, default: Date.now },
 });
 
