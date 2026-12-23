@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Grid2X2, ImagePlus, Plus, ReceiptText, RefreshCw, Search, Table2, Trash2, X } from "lucide-react";
+import { Grid2X2, ImagePlus, Plus, ReceiptText, RefreshCw, Search, Table2, Trash2, X } from "lucide-react";
 import { formatPrice } from "@/lib/pricing";
 
 const emptyForm = {
@@ -69,7 +69,6 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
   const [profits, setProfits] = useState<any>(null);
   const [profitMonth, setProfitMonth] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit" }).format(new Date()).replace("/", "-").slice(0, 7));
   const [orderView, setOrderView] = useState<"table" | "cards">("table");
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [expenses, setExpenses] = useState<Array<{ _id: string; amount: number; expenseDate: string; screenshotUrl: string; description: string }>>([]);
@@ -334,17 +333,9 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
       {tab === "orders" ? (
         <>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="relative">
-              <button type="button" onClick={() => setAddMenuOpen((open) => !open)} aria-expanded={addMenuOpen} className="inline-flex items-center gap-2 bg-ink px-4 py-3 font-sans text-xs tracking-[0.12em] text-ivory uppercase">
-                <Plus size={16} /> Add <ChevronDown size={14} />
-              </button>
-              {addMenuOpen ? (
-                <div className="absolute z-20 mt-2 w-48 border border-line bg-ivory p-1 shadow-lg">
-                  <button type="button" onClick={() => { setAddMenuOpen(false); openAdd(); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><Plus size={15} /> Add order</button>
-                  <button type="button" onClick={() => { setAddMenuOpen(false); switchTab("expenses"); setExpenseOpen(true); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><ReceiptText size={15} /> Add expense</button>
-                </div>
-              ) : null}
-            </div>
+            <button type="button" onClick={openAdd} className="inline-flex items-center gap-2 bg-ink px-4 py-3 font-sans text-xs tracking-[0.12em] text-ivory uppercase">
+              <Plus size={16} /> Add order
+            </button>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={loadOrders} className="inline-flex items-center gap-2 border border-line px-3 py-2.5 text-sm text-muted">
                 <RefreshCw size={15} /> Refresh
@@ -608,16 +599,37 @@ function Field({ label, required, children }: { label: string; required?: boolea
 }
 
 function ProfitView({ profits, month, onMonthChange }: { profits: any; month: string; onMonthChange: (month: string) => void }) {
+  const monthLabel = new Intl.DateTimeFormat("en-GB", {
+    timeZone: profits.timezone,
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${month}-01T12:00:00.000Z`));
   const cards = [
-    ["Total Revenue", profits.summary.totalRevenue],
-    ["Total Expenses", profits.summary.totalExpenses],
-    ["Total Profit", profits.summary.totalProfit],
-    ["Total Orders", profits.summary.totalOrders],
-    ["Total Products Sold", profits.summary.totalProductsSold],
+    [`${monthLabel} Revenue`, profits.summary.totalRevenue],
+    [`${monthLabel} Expenses`, profits.summary.totalExpenses],
+    [`${monthLabel} Profit`, profits.summary.totalProfit],
+    [`${monthLabel} Orders`, profits.summary.totalOrders],
+    [`${monthLabel} Products Sold`, profits.summary.totalProductsSold],
   ];
   return (
     <div className="space-y-8">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{cards.map(([label, value]) => <div key={String(label)} className="border border-line bg-cream/40 p-5"><p className="font-sans text-xs text-muted">{label}</p><p className="mt-2 font-serif text-2xl">{typeof value === "number" && label !== "Total Orders" && label !== "Total Products Sold" ? formatPrice(value) : value}</p></div>)}</section>
+      <section>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase">Selected month</p>
+            <h2 className="mt-1 font-serif text-2xl">{monthLabel}</h2>
+          </div>
+          <label className="text-xs text-muted">Change month
+            <select value={month} onChange={(event) => onMonthChange(event.target.value)} className="ml-2 border border-line bg-ivory px-3 py-2 text-sm text-ink">
+              <option value={month}>{month}</option>
+              {profits.monthly.filter((entry: any) => entry.month !== month).map((entry: any) => <option key={entry.month} value={entry.month}>{entry.month}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {cards.map(([label, value]) => <div key={String(label)} className="border border-line bg-cream/40 p-5"><p className="font-sans text-xs text-muted">{label}</p><p className="mt-2 font-serif text-2xl">{typeof value === "number" && !String(label).endsWith("Orders") && !String(label).endsWith("Products Sold") ? formatPrice(value) : value}</p></div>)}
+        </div>
+      </section>
 
       <section><h2 className="mb-3 font-serif text-2xl">Lifetime owner profit</h2><div className="grid gap-3 sm:grid-cols-3">{profits.lifetime.allocations.map((owner: any) => <div key={owner.name} className="border border-line p-4"><p className="text-sm text-muted">{owner.name} ({owner.percentage}%)</p><p className="mt-2 font-serif text-2xl">{formatPrice(owner.amount)}</p></div>)}</div></section>
 
