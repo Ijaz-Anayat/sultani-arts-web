@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Grid2X2, Plus, RefreshCw, Search, Table2, Trash2, X } from "lucide-react";
+import { ChevronDown, Grid2X2, ImagePlus, Plus, ReceiptText, RefreshCw, Search, Table2, Trash2, X } from "lucide-react";
 import { formatPrice } from "@/lib/pricing";
 
 const emptyForm = {
@@ -69,6 +69,12 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
   const [profits, setProfits] = useState<any>(null);
   const [profitMonth, setProfitMonth] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit" }).format(new Date()).replace("/", "-").slice(0, 7));
   const [orderView, setOrderView] = useState<"table" | "cards">("table");
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [expenseSaving, setExpenseSaving] = useState(false);
+  const [expenses, setExpenses] = useState<Array<{ _id: string; amount: number; expenseDate: string; screenshotUrl: string; description: string }>>([]);
+  const [expenseForm, setExpenseForm] = useState({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), description: "" });
+  const [expenseFile, setExpenseFile] = useState<File | null>(null);
 
   function switchTab(next: Tab) {
     setTab(next);
@@ -114,9 +120,77 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
   }
 
   useEffect(() => {
-    if (tab === "orders") loadOrders();
-    else loadProfits(profitMonth);
+    if (tab === "orders") {
+      loadOrders();
+      loadExpenses();
+    } else loadProfits(profitMonth);
   }, [tab, page, sort, source, fulfillmentStatus, dateFrom, dateTo]);
+
+  async function loadExpenses() {
+    try {
+      const response = await fetch("/api/admin/expenses?limit=100");
+      const body = await response.json();
+      if (response.ok) setExpenses(body.expenses ?? []);
+    } catch {
+      // Keep the order workspace usable if expense history cannot be loaded.
+    }
+  }
+
+  async function submitExpense(event: React.FormEvent) {
+    event.preventDefault();
+    if (!expenseFile) {
+      setError("Expense screenshot is required.");
+      return;
+    }
+
+    setExpenseSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const formData = new FormData();
+      formData.append("file", expenseFile);
+      formData.append("kind", "expense");
+      const uploadResponse = await fetch("/api/upload", { method: "POST", body: formData });
+      const uploadBody = await uploadResponse.json();
+      if (!uploadResponse.ok) throw new Error(uploadBody.error || "Could not upload screenshot");
+
+      const response = await fetch("/api/admin/expenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: Number(expenseForm.amount),
+          expenseDate: expenseForm.expenseDate,
+          description: expenseForm.description,
+          screenshotUrl: uploadBody.url,
+        }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not save expense");
+
+      setExpenseOpen(false);
+      setExpenseFile(null);
+      setExpenseForm({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), description: "" });
+      setSuccess("Expense added and included in profit calculations.");
+      await Promise.all([loadExpenses(), loadProfits(profitMonth)]);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not save expense");
+    } finally {
+      setExpenseSaving(false);
+    }
+  }
+
+  async function deleteExpense(expense: { _id: string; amount: number }) {
+    if (!window.confirm(`Delete expense of ${formatPrice(expense.amount)}?`)) return;
+    setError("");
+    const response = await fetch(`/api/admin/expenses/${expense._id}`, { method: "DELETE" });
+    const body = await response.json();
+    if (!response.ok) {
+      setError(body.error || "Could not delete expense");
+      return;
+    }
+    setSuccess("Expense deleted.");
+    await Promise.all([loadExpenses(), loadProfits(profitMonth)]);
+  }
 
   function openAdd() {
     setEditing(null);
@@ -257,9 +331,17 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
       {tab === "orders" ? (
         <>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={openAdd} className="inline-flex items-center gap-2 bg-ink px-4 py-3 font-sans text-xs tracking-[0.12em] text-ivory uppercase">
-              <Plus size={16} /> Add order
-            </button>
+            <div className="relative">
+              <button type="button" onClick={() => setAddMenuOpen((open) => !open)} aria-expanded={addMenuOpen} className="inline-flex items-center gap-2 bg-ink px-4 py-3 font-sans text-xs tracking-[0.12em] text-ivory uppercase">
+                <Plus size={16} /> Add <ChevronDown size={14} />
+              </button>
+              {addMenuOpen ? (
+                <div className="absolute z-20 mt-2 w-48 border border-line bg-ivory p-1 shadow-lg">
+                  <button type="button" onClick={() => { setAddMenuOpen(false); openAdd(); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><Plus size={15} /> Add order</button>
+                  <button type="button" onClick={() => { setAddMenuOpen(false); setExpenseOpen(true); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><ReceiptText size={15} /> Add expense</button>
+                </div>
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={loadOrders} className="inline-flex items-center gap-2 border border-line px-3 py-2.5 text-sm text-muted">
                 <RefreshCw size={15} /> Refresh
@@ -407,10 +489,77 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
           ) : null}
 
           {pagination.pages > 1 ? <div className="mt-4 flex items-center justify-between"><p className="text-xs text-muted">{pagination.total} orders</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="border border-line px-3 py-2 disabled:opacity-40">Previous</button><span className="px-3 py-2 text-sm">{page} / {pagination.pages}</span><button type="button" disabled={page >= pagination.pages} onClick={() => setPage((value) => value + 1)} className="border border-line px-3 py-2 disabled:opacity-40">Next</button></div></div> : null}
+
+          <section className="mt-8">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase">Profit deductions</p>
+                <h2 className="mt-1 font-serif text-2xl">Additional Expenses</h2>
+              </div>
+              <button type="button" onClick={() => setExpenseOpen(true)} className="inline-flex items-center gap-2 border border-line px-3 py-2 text-sm"><ReceiptText size={15} /> Add expense</button>
+            </div>
+            {expenses.length === 0 ? (
+              <div className="border border-line py-8 text-center text-sm text-muted">No additional expenses recorded.</div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {expenses.map((expense) => (
+                  <article key={expense._id} className="overflow-hidden border border-line bg-ivory">
+                    <a href={expense.screenshotUrl} target="_blank" rel="noreferrer" className="block border-b border-line bg-cream/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={expense.screenshotUrl} alt={expense.description || "Expense screenshot"} className="h-40 w-full object-cover" />
+                    </a>
+                    <div className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-serif text-xl text-burnt-orange">{formatPrice(expense.amount)}</p>
+                          <time dateTime={expense.expenseDate} className="mt-1 block text-xs text-muted">{new Date(expense.expenseDate).toLocaleDateString("en-GB")}</time>
+                        </div>
+                        <button type="button" onClick={() => deleteExpense(expense)} aria-label="Delete expense" className="border border-line p-2 text-red-700 hover:border-red-300"><Trash2 size={14} /></button>
+                      </div>
+                      {expense.description ? <p className="mt-3 text-sm text-ink-soft">{expense.description}</p> : null}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
         </>
       ) : (
         profits ? <ProfitView profits={profits} month={profitMonth} onMonthChange={(month) => { setProfitMonth(month); loadProfits(month); }} /> : loading ? <p className="py-12 text-center text-muted">Loading profits...</p> : null
       )}
+
+      {expenseOpen ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/35 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Add expense">
+          <form onSubmit={submitExpense} className="w-full max-w-lg bg-ivory p-5 sm:p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <p className="font-sans text-[0.65rem] tracking-[0.2em] text-burnt-orange uppercase">Profit deduction</p>
+                <h2 className="mt-1 font-serif text-2xl">Add Expense</h2>
+              </div>
+              <button type="button" onClick={() => setExpenseOpen(false)} aria-label="Close" className="border border-line p-2"><X size={16} /></button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Expense date" required><input type="date" required value={expenseForm.expenseDate} onChange={(event) => setExpenseForm({ ...expenseForm, expenseDate: event.target.value })} /></Field>
+              <Field label="Amount" required><input type="number" min="0.01" step="0.01" required value={expenseForm.amount} onChange={(event) => setExpenseForm({ ...expenseForm, amount: event.target.value })} /></Field>
+              <div className="sm:col-span-2"><Field label="Description"><input value={expenseForm.description} onChange={(event) => setExpenseForm({ ...expenseForm, description: event.target.value })} /></Field></div>
+              <label className="sm:col-span-2 grid gap-2 border border-dashed border-line bg-cream/40 p-4 text-sm text-muted">
+                <span className="inline-flex items-center gap-2 font-sans text-xs tracking-[0.12em] uppercase"><ImagePlus size={16} /> Screenshot / receipt *</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  required
+                  onChange={(event) => setExpenseFile(event.target.files?.[0] ?? null)}
+                  className="block w-full text-xs file:mr-3 file:border-0 file:bg-ink file:px-3 file:py-2 file:text-ivory"
+                />
+              </label>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setExpenseOpen(false)} className="border border-line px-4 py-3 text-sm">Cancel</button>
+              <button type="submit" disabled={expenseSaving} className="bg-ink px-5 py-3 text-sm text-ivory disabled:opacity-50">{expenseSaving ? "Uploading..." : "Save expense"}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
 
       {formOpen ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/35 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={editing ? "Edit order" : "Add order"}>

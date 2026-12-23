@@ -5,6 +5,7 @@ import { Order } from "@/models/Order";
 import { Settings } from "@/models/Settings";
 import { allocateOwnerShares, validateOwnerShares } from "@/lib/financials";
 import { mapAdminOrder } from "@/lib/admin-orders";
+import { Expense } from "@/models/Expense";
 
 const DEFAULT_OWNERS = [
   { name: "Kaleem", percentage: 50, active: true },
@@ -50,16 +51,27 @@ export async function GET(request: Request) {
       );
     }
 
-    const documents = await Order.find({ status: { $ne: "cancelled" } }).lean();
+    const [documents, expenseDocuments] = await Promise.all([
+      Order.find({ status: { $ne: "cancelled" } }).lean(),
+      Expense.find().lean(),
+    ]);
     const orders = documents.map((document) => mapAdminOrder(document));
 
-    const lifetimeProfitMinor = Math.round(orders.reduce((sum, order) => sum + order.totalProfit * 100, 0));
+    const lifetimeOrderRevenueMinor = Math.round(orders.reduce((sum, order) => sum + order.orderRevenue * 100, 0));
+    const lifetimeOrderExpensesMinor = Math.round(orders.reduce((sum, order) => sum + order.totalExpenses * 100, 0));
+    const standaloneLifetimeExpensesMinor = Math.round(expenseDocuments.reduce((sum, expense) => sum + Number(expense.amount ?? 0) * 100, 0));
+    const standaloneLifetimeProfitMinor = Math.round(orders.reduce((sum, order) => sum + order.totalProfit * 100, 0)) - standaloneLifetimeExpensesMinor;
+    const lifetimeProfitMinor = standaloneLifetimeProfitMinor;
     const lifetimeAllocations = allocateOwnerShares(lifetimeProfitMinor, owners);
 
     const monthly = new Map<string, number>();
     for (const order of orders) {
       const key = monthKey(new Date(order.orderDate), timezone);
       monthly.set(key, (monthly.get(key) ?? 0) + Math.round(order.totalProfit * 100));
+    }
+    for (const expense of expenseDocuments) {
+      const key = monthKey(new Date(expense.expenseDate), timezone);
+      monthly.set(key, (monthly.get(key) ?? 0) - Math.round(Number(expense.amount ?? 0) * 100));
     }
 
     const monthlyBreakdown = [...monthly.entries()].sort(([left], [right]) => right.localeCompare(left)).map(([key, profitMinor]) => ({
@@ -74,15 +86,21 @@ export async function GET(request: Request) {
       : orders;
 
     const totalRevenueMinor = Math.round(filteredOrders.reduce((sum, order) => sum + order.orderRevenue * 100, 0));
-    const totalExpensesMinor = Math.round(filteredOrders.reduce((sum, order) => sum + order.totalExpenses * 100, 0));
-    const totalProfitMinor = Math.round(filteredOrders.reduce((sum, order) => sum + order.totalProfit * 100, 0));
+    const orderExpensesMinor = Math.round(filteredOrders.reduce((sum, order) => sum + order.totalExpenses * 100, 0));
+    const standaloneFilteredExpenses = expenseDocuments.filter((expense) =>
+      month ? monthKey(new Date(expense.expenseDate), timezone) === month : true,
+    );
+    const standaloneExpensesMinor = Math.round(standaloneFilteredExpenses.reduce((sum, expense) => sum + Number(expense.amount ?? 0) * 100, 0));
+    const totalExpensesMinor = orderExpensesMinor + standaloneExpensesMinor;
+    const totalProfitMinor = Math.round(filteredOrders.reduce((sum, order) => sum + order.totalProfit * 100, 0)) - standaloneExpensesMinor;
 
     return NextResponse.json({
       timezone,
       owners,
       lifetime: {
-        totalRevenue: totalRevenueMinor / 100,
-        totalExpenses: totalExpensesMinor / 100,
+        totalRevenue: lifetimeOrderRevenueMinor / 100,
+        totalExpenses: (lifetimeOrderExpensesMinor + standaloneLifetimeExpensesMinor) / 100,
+        standaloneExpenses: standaloneLifetimeExpensesMinor / 100,
         totalProfit: lifetimeProfitMinor / 100,
         totalOrders: orders.length,
         totalProductsSold: orders.reduce((sum, order) => sum + order.quantity, 0),

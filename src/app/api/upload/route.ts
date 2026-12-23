@@ -21,7 +21,9 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const secureUrl = await uploadProductImage(buffer);
+    const kind = formData.get("kind")?.toString();
+    const folder = kind === "expense" ? "sultani-arts/expenses" : "sultani-arts/products";
+    const secureUrl = await uploadProductImage(buffer, folder);
 
     return NextResponse.json({ url: secureUrl });
   } catch (err) {
