@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (error) return error;
 
   try {
-    const body = (await request.json()) as { name?: string; slug?: string };
+    const body = (await request.json()) as { name?: string; slug?: string; framesEnabled?: boolean };
     const name = body.name?.trim();
     if (!name) {
       return NextResponse.json({ error: "Category name is required" }, { status: 400 });
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     }
 
     await connectDB();
-    const category = await Category.create({ name, slug });
+    const category = await Category.create({ name, slug, framesEnabled: body.framesEnabled === true });
     revalidateStoreTags(CACHE_TAGS.categories);
     return NextResponse.json(category, { status: 201 });
   } catch (err) {

@@ -18,7 +18,7 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 
   try {
-    const body = (await request.json()) as { name?: string; slug?: string };
+    const body = (await request.json()) as { name?: string; slug?: string; framesEnabled?: boolean };
     const name = body.name?.trim();
     if (!name) {
       return NextResponse.json({ error: "Category name is required" }, { status: 400 });
@@ -27,7 +27,11 @@ export async function PUT(request: Request, context: RouteContext) {
     await connectDB();
     const category = await Category.findByIdAndUpdate(
       id,
-      { name, slug: slugify(body.slug?.trim() || name) },
+      {
+        name,
+        slug: slugify(body.slug?.trim() || name),
+        ...(typeof body.framesEnabled === "boolean" ? { framesEnabled: body.framesEnabled } : {}),
+      },
       { new: true, runValidators: true },
     );
 

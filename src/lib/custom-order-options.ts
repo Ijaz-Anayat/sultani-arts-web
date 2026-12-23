@@ -40,6 +40,7 @@ const FALLBACK_TYPES = [
 export type CustomPaintingType = {
   name: string;
   slug: string;
+  framesEnabled: boolean;
   sizes: Array<{ label: string; price: number }>;
 };
 
@@ -84,6 +85,7 @@ export async function getCustomOrderOptions(): Promise<CustomOrderOptions> {
       return {
         name: category.name,
         slug: category.slug,
+        framesEnabled: category.framesEnabled === true,
         sizes: sizes
           .sort((left, right) => {
             const leftRank = SIZE_ORDER.get(left.label.split(" ")[0].toLowerCase()) ?? 3;
@@ -97,7 +99,7 @@ export async function getCustomOrderOptions(): Promise<CustomOrderOptions> {
   return {
     paintingTypes: paintingTypes.length > 0
       ? paintingTypes
-      : FALLBACK_TYPES.map((type) => ({ ...type, sizes: type.sizes.map((size) => ({ ...size })) })),
+      : FALLBACK_TYPES.map((type) => ({ ...type, framesEnabled: false, sizes: type.sizes.map((size) => ({ ...size })) })),
     frames,
   };
 }

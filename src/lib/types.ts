@@ -12,6 +12,7 @@ export type CategoryDTO = {
   _id: string;
   name: string;
   slug: string;
+  framesEnabled?: boolean;
   productCount?: number;
   image?: string;
   createdAt?: string;

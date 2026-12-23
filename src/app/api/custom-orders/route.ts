@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { getCustomOrderOptions } from "@/lib/custom-order-options";
-// import { frameMatchesSize } from "@/lib/frames";
+import { frameMatchesSize } from "@/lib/frames";
 import { notifyNewOrder } from "@/lib/notify-order";
+import { Frame } from "@/models/Frame";
 import { Order } from "@/models/Order";
 
 type CustomOrderBody = {
@@ -74,13 +75,32 @@ export async function POST(request: Request) {
     }
 
     await connectDB();
-    // Frame selection and frame pricing are temporarily disabled.
-    const totalAmount = size.price;
+    let frameColor: string | undefined;
+    let framePrice = 0;
+    let frameSize: string | undefined;
+
+    if (body.frameId) {
+      if (!paintingType.framesEnabled) {
+        return NextResponse.json({ error: "Frames are not enabled for this category" }, { status: 400 });
+      }
+      const frame = await Frame.findById(body.frameId).lean();
+      if (!frame || !frameMatchesSize(frame.sizeLabel, size.label)) {
+        return NextResponse.json({ error: "Selected frame is not available for this size" }, { status: 400 });
+      }
+      frameColor = frame.color;
+      framePrice = frame.price;
+      frameSize = frame.sizeLabel;
+    }
+
+    const totalAmount = size.price + framePrice;
     const item = {
       title: `Custom ${paintingType.name} commission`,
       size: size.label,
       price: totalAmount,
       quantity: 1,
+      frameColor,
+      framePrice: framePrice || undefined,
+      frameSize,
       paintingType: paintingType.name,
       requestedText,
       designNotes: designNotes || undefined,

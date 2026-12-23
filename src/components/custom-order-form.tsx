@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Check, ImagePlus, X } from "lucide-react";
-// import { framesForSize } from "@/lib/frames";
+import { framesForSize } from "@/lib/frames";
 import type { CustomOrderOptions } from "@/lib/custom-order-options";
 import { formatPrice } from "@/lib/pricing";
 
@@ -29,6 +29,7 @@ export function CustomOrderForm({ options }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [orderId, setOrderId] = useState("");
+  const [selectedFrameId, setSelectedFrameId] = useState("");
 
   const selectedType = options.paintingTypes.find((type) => type.slug === typeSlug) ?? firstType;
   const selectedSize = selectedType?.sizes.find((size) => size.label === sizeLabel) ?? selectedType?.sizes[0];
@@ -39,17 +40,23 @@ export function CustomOrderForm({ options }: Props) {
   const categorySizes = selectedType?.sizes.filter((size) =>
     size.label.toLowerCase().startsWith(selectedCategory.toLowerCase()),
   ) ?? [];
-  const total = selectedSize?.price ?? 0;
+  const availableFrames = selectedType?.framesEnabled
+    ? framesForSize(options.frames, selectedSize?.label ?? "")
+    : [];
+  const selectedFrame = availableFrames.find((frame) => frame._id === selectedFrameId);
+  const total = (selectedSize?.price ?? 0) + (selectedFrame?.price ?? 0);
 
   function selectType(nextTypeSlug: string) {
     const nextType = options.paintingTypes.find((type) => type.slug === nextTypeSlug);
     const nextSizeLabel = nextType?.sizes[0]?.label ?? "";
     setTypeSlug(nextTypeSlug);
     setSizeLabel(nextSizeLabel);
+    setSelectedFrameId("");
   }
 
   function selectSize(nextSizeLabel: string) {
     setSizeLabel(nextSizeLabel);
+    setSelectedFrameId("");
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -68,6 +75,7 @@ export function CustomOrderForm({ options }: Props) {
           designNotes,
           referenceImageUrl,
           customer,
+          frameId: selectedFrame?._id,
         }),
       });
       const body = (await response.json()) as { _id?: string; error?: string };
@@ -191,7 +199,22 @@ export function CustomOrderForm({ options }: Props) {
           ) : null}
         </div>
 
-        {/* Frame selection is temporarily disabled. */}
+        {selectedType?.framesEnabled ? (
+          <div className="order-1 mb-7">
+            <p className="font-sans text-[0.65rem] tracking-[0.18em] text-muted uppercase">Frame</p>
+            {availableFrames.length > 0 ? (
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <button type="button" onClick={() => setSelectedFrameId("")} className={`border px-3 py-3 text-left text-sm ${selectedFrameId === "" ? "border-ink bg-cream" : "border-line bg-white"}`}>No frame</button>
+                {availableFrames.map((frame) => (
+                  <button key={frame._id} type="button" onClick={() => setSelectedFrameId(frame._id)} className={`border px-3 py-3 text-left ${selectedFrameId === frame._id ? "border-ink bg-cream" : "border-line bg-white"}`}>
+                    <span className="block text-sm">{frame.color}</span>
+                    <span className="mt-1 block text-xs text-muted">+ {formatPrice(frame.price)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : <p className="mt-2 text-sm text-muted">No matching frames available for this size.</p>}
+          </div>
+        ) : null}
 
         <div className="order-1 pb-7">
           <div className="mb-5 flex items-center gap-3">
@@ -312,7 +335,6 @@ export function CustomOrderForm({ options }: Props) {
           <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Type</dt><dd className="text-right font-medium text-ink">{selectedType.name}</dd></div>
           <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Size</dt><dd className="text-right font-medium text-ink">{dimensionsForSize(selectedSize.label)}</dd></div>
           <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Painting</dt><dd className="text-right font-medium text-ink">{formatPrice(selectedSize.price)}</dd></div>
-          {/* Frame pricing is temporarily disabled. */}
           <div className="flex justify-between gap-4 py-3"><dt className="text-muted">Calligraphy</dt><dd className="max-w-[65%] text-right text-ink">{requestedText.trim() || "Your chosen text"}</dd></div>
         </dl>
         <div className="flex items-baseline justify-between gap-4 pt-4">

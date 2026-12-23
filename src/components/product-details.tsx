@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { PriceDisplay } from "@/components/price-display";
 import { useStore } from "@/components/store-provider";
 import { formatPrice, getDiscountedPrice } from "@/lib/pricing";
-// import { framesForSize } from "@/lib/frames";
+import { framesForSize } from "@/lib/frames";
 import { resolveProductImages } from "@/lib/site-images";
 import {
   findFirstAvailableSizeIndex,
@@ -38,6 +38,33 @@ export function ProductDetails({
   );
   const selectedInStock = Boolean(size && isSizeInStock(size) && product.inStock);
   const anySizeInStock = product.inStock && product.sizes.some((entry) => isSizeInStock(entry));
+  const framesEnabled = typeof product.category === "object" ? product.category.framesEnabled === true : false;
+  const [frameOptions, setFrameOptions] = useState<Array<{ _id: string; sizeLabel: string; color: string; price: number }>>([]);
+  const [selectedFrameId, setSelectedFrameId] = useState("");
+  const selectedFrame = frameOptions.find((frame) => frame._id === selectedFrameId);
+
+  useEffect(() => {
+    let active = true;
+    if (!framesEnabled) return;
+
+    fetch("/api/frames")
+      .then((response) => response.json())
+      .then((frames) => {
+        if (!active) return;
+        const matchingFrames = Array.isArray(frames) ? framesForSize(frames, size?.label ?? "") : [];
+        setFrameOptions(matchingFrames);
+        setSelectedFrameId((currentId) =>
+          matchingFrames.some((frame: { _id: string }) => frame._id === currentId) ? currentId : "",
+        );
+      })
+      .catch(() => {
+        if (active) setFrameOptions([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [framesEnabled, size?.label]);
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,26rem)] lg:items-start lg:justify-center lg:gap-10">
@@ -134,7 +161,22 @@ export function ProductDetails({
           </div>
         </div>
 
-        {/* Frame selection is temporarily disabled. */}
+        {framesEnabled ? (
+          <div className="mt-6">
+            <p className="font-sans text-[0.62rem] tracking-[0.22em] text-muted uppercase">Frame</p>
+            {frameOptions.length > 0 ? (
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <button type="button" onClick={() => setSelectedFrameId("")} className={`border px-3 py-3 text-left text-sm ${selectedFrameId === "" ? "border-ink bg-cream" : "border-line bg-ivory"}`}>No frame</button>
+                {frameOptions.map((frame) => (
+                  <button key={frame._id} type="button" onClick={() => setSelectedFrameId(frame._id)} className={`border px-3 py-3 text-left ${selectedFrameId === frame._id ? "border-ink bg-cream" : "border-line bg-ivory"}`}>
+                    <span className="block text-sm">{frame.color}</span>
+                    <span className="mt-1 block text-xs text-muted">+ {formatPrice(frame.price)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : <p className="mt-2 text-sm text-muted">No matching frames available for this size.</p>}
+          </div>
+        ) : null}
 
         <div className="mt-6">
           <PriceDisplay
@@ -154,15 +196,18 @@ export function ProductDetails({
               title: product.title,
               image,
               size: size.label,
-              price: selectedDiscounted,
-              originalPrice: selectedOriginal,
+              price: selectedDiscounted + (selectedFrame?.price ?? 0),
+              originalPrice: selectedOriginal + (selectedFrame?.price ?? 0),
+              frameId: selectedFrame?._id,
+              frameColor: selectedFrame?.color,
+              framePrice: selectedFrame?.price,
             });
             setCartOpen(true);
           }}
           className="mt-5 w-full bg-ink py-3 font-sans text-[0.68rem] tracking-[0.22em] text-ivory uppercase transition-colors hover:bg-burnt-orange disabled:opacity-50 sm:py-3.5 sm:text-[0.72rem] sm:tracking-[0.24em]"
         >
           {selectedInStock
-            ? `Add to cart · ${formatPrice(selectedDiscounted)}`
+            ? `Add to cart · ${formatPrice(selectedDiscounted + (selectedFrame?.price ?? 0))}`
             : anySizeInStock
               ? "Selected size is out of stock"
               : "Currently unavailable"}

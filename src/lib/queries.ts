@@ -109,6 +109,7 @@ async function fetchCategories(): Promise<CategoryDTO[]> {
       _id: id,
       name: category.name,
       slug: category.slug,
+      framesEnabled: category.framesEnabled === true,
       productCount: entry?.count ?? 0,
       image:
         entry?.image ??
