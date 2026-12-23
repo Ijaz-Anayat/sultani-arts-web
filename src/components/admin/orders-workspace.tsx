@@ -22,7 +22,7 @@ const emptyForm = {
   fulfillmentStatus: "Pending",
 };
 
-type Tab = "orders" | "profits";
+type Tab = "orders" | "profits" | "expenses";
 type OrderRecord = {
   _id: string;
   orderDate: string;
@@ -78,7 +78,7 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
 
   function switchTab(next: Tab) {
     setTab(next);
-    router.replace(next === "profits" ? "/admin/orders?tab=profits" : "/admin/orders?tab=orders");
+    router.replace(`/admin/orders?tab=${next}`);
   }
 
   async function loadOrders() {
@@ -122,8 +122,11 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
   useEffect(() => {
     if (tab === "orders") {
       loadOrders();
+    } else if (tab === "profits") {
+      loadProfits(profitMonth);
+    } else {
       loadExpenses();
-    } else loadProfits(profitMonth);
+    }
   }, [tab, page, sort, source, fulfillmentStatus, dateFrom, dateTo]);
 
   async function loadExpenses() {
@@ -311,7 +314,7 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
       <h1 className="mt-2 mb-6 font-serif text-4xl">Orders &amp; Profits</h1>
 
       <div className="mb-6 flex border-b border-line" role="tablist" aria-label="Admin reports">
-        {(["orders", "profits"] as Tab[]).map((item) => (
+        {(["orders", "profits", "expenses"] as Tab[]).map((item) => (
           <button
             key={item}
             type="button"
@@ -320,7 +323,7 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
             onClick={() => switchTab(item)}
             className={`px-5 py-3 font-sans text-xs tracking-[0.16em] uppercase ${tab === item ? "border-b-2 border-burnt-orange text-ink" : "text-muted"}`}
           >
-            {item}
+            {item === "expenses" ? "Add Expense" : item}
           </button>
         ))}
       </div>
@@ -338,7 +341,7 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
               {addMenuOpen ? (
                 <div className="absolute z-20 mt-2 w-48 border border-line bg-ivory p-1 shadow-lg">
                   <button type="button" onClick={() => { setAddMenuOpen(false); openAdd(); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><Plus size={15} /> Add order</button>
-                  <button type="button" onClick={() => { setAddMenuOpen(false); setExpenseOpen(true); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><ReceiptText size={15} /> Add expense</button>
+                  <button type="button" onClick={() => { setAddMenuOpen(false); switchTab("expenses"); setExpenseOpen(true); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-cream"><ReceiptText size={15} /> Add expense</button>
                 </div>
               ) : null}
             </div>
@@ -490,42 +493,43 @@ export function OrdersWorkspace({ initialTab }: { initialTab: Tab }) {
 
           {pagination.pages > 1 ? <div className="mt-4 flex items-center justify-between"><p className="text-xs text-muted">{pagination.total} orders</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="border border-line px-3 py-2 disabled:opacity-40">Previous</button><span className="px-3 py-2 text-sm">{page} / {pagination.pages}</span><button type="button" disabled={page >= pagination.pages} onClick={() => setPage((value) => value + 1)} className="border border-line px-3 py-2 disabled:opacity-40">Next</button></div></div> : null}
 
-          <section className="mt-8">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase">Profit deductions</p>
-                <h2 className="mt-1 font-serif text-2xl">Additional Expenses</h2>
-              </div>
-              <button type="button" onClick={() => setExpenseOpen(true)} className="inline-flex items-center gap-2 border border-line px-3 py-2 text-sm"><ReceiptText size={15} /> Add expense</button>
-            </div>
-            {expenses.length === 0 ? (
-              <div className="border border-line py-8 text-center text-sm text-muted">No additional expenses recorded.</div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {expenses.map((expense) => (
-                  <article key={expense._id} className="overflow-hidden border border-line bg-ivory">
-                    <a href={expense.screenshotUrl} target="_blank" rel="noreferrer" className="block border-b border-line bg-cream/40">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={expense.screenshotUrl} alt={expense.description || "Expense screenshot"} className="h-40 w-full object-cover" />
-                    </a>
-                    <div className="p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-serif text-xl text-burnt-orange">{formatPrice(expense.amount)}</p>
-                          <time dateTime={expense.expenseDate} className="mt-1 block text-xs text-muted">{new Date(expense.expenseDate).toLocaleDateString("en-GB")}</time>
-                        </div>
-                        <button type="button" onClick={() => deleteExpense(expense)} aria-label="Delete expense" className="border border-line p-2 text-red-700 hover:border-red-300"><Trash2 size={14} /></button>
-                      </div>
-                      {expense.description ? <p className="mt-3 text-sm text-ink-soft">{expense.description}</p> : null}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
         </>
-      ) : (
+      ) : tab === "profits" ? (
         profits ? <ProfitView profits={profits} month={profitMonth} onMonthChange={(month) => { setProfitMonth(month); loadProfits(month); }} /> : loading ? <p className="py-12 text-center text-muted">Loading profits...</p> : null
+      ) : (
+        <section>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase">Profit deductions</p>
+              <h2 className="mt-1 font-serif text-3xl">Additional Expenses</h2>
+            </div>
+            <button type="button" onClick={() => setExpenseOpen(true)} className="inline-flex items-center gap-2 bg-ink px-4 py-3 font-sans text-xs tracking-[0.12em] text-ivory uppercase"><ReceiptText size={16} /> Add expense</button>
+          </div>
+          {loading ? <p className="py-12 text-center text-muted">Loading expenses...</p> : expenses.length === 0 ? (
+            <div className="border border-line py-12 text-center"><p className="font-serif text-xl">No additional expenses</p><p className="mt-2 text-sm text-muted">Add a screenshot-backed expense to deduct it from profits.</p></div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {expenses.map((expense) => (
+                <article key={expense._id} className="overflow-hidden border border-line bg-ivory transition-shadow hover:shadow-[0_8px_24px_rgba(45,38,30,0.08)]">
+                  <a href={expense.screenshotUrl} target="_blank" rel="noreferrer" className="block border-b border-line bg-cream/40">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={expense.screenshotUrl} alt={expense.description || "Expense screenshot"} className="h-48 w-full object-cover" />
+                  </a>
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-serif text-2xl text-burnt-orange">{formatPrice(expense.amount)}</p>
+                        <time dateTime={expense.expenseDate} className="mt-1 block text-xs text-muted">{new Date(expense.expenseDate).toLocaleDateString("en-GB")}</time>
+                      </div>
+                      <button type="button" onClick={() => deleteExpense(expense)} aria-label="Delete expense" className="border border-line p-2 text-red-700 hover:border-red-300"><Trash2 size={15} /></button>
+                    </div>
+                    {expense.description ? <p className="mt-3 text-sm text-ink-soft">{expense.description}</p> : null}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {expenseOpen ? (
