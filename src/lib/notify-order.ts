@@ -19,12 +19,15 @@ type OrderNotifyPayload = {
   orderId: string;
   customer: {
     name: string;
+    email?: string;
     phone: string;
     address: string;
     city: string;
   };
   items: OrderNotifyItem[];
   totalAmount: number;
+  cashOnDelivery?: boolean;
+  cashOnDeliveryFee?: number;
 };
 
 function escapeHtml(value: string) {
@@ -222,4 +225,96 @@ export async function notifyNewOrder(payload: OrderNotifyPayload) {
   if (error) {
     throw new Error(error.message);
   }
+}
+
+export async function sendCustomerOrderConfirmation(payload: OrderNotifyPayload) {
+  const email = payload.customer.email;
+  if (!email) {
+    throw new Error("Customer order confirmation email requires a customer email address");
+  }
+
+  const apiKey = cleanEnv(process.env.RESEND_API_KEY);
+  if (!apiKey) {
+    throw new Error("Customer order confirmation email not sent: RESEND_API_KEY is missing");
+  }
+
+  const from = cleanEnv(process.env.RESEND_FROM) || "Sultani Arts <onboarding@resend.dev>";
+  const itemsText = payload.items
+    .map(
+      (item) =>
+        `- ${item.title} (${item.size}${item.frameColor ? `, ${item.frameColor} frame` : ""}) × ${item.quantity} — ${formatPrice(item.price * item.quantity)}`,
+    )
+    .join("\n");
+  const paymentText = payload.cashOnDelivery
+    ? `Cash on delivery\nCOD fee: ${formatPrice(payload.cashOnDeliveryFee ?? 0)}`
+    : "Our team will confirm payment";
+  const itemRows = payload.items
+    .map(
+      (item) => `
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #e4d9c8;">${escapeHtml(item.title)} (${escapeHtml(item.size)})</td>
+          <td align="center" style="padding:12px;border-bottom:1px solid #e4d9c8;">${item.quantity}</td>
+          <td align="right" style="padding:12px;border-bottom:1px solid #e4d9c8;">${escapeHtml(formatPrice(item.price * item.quantity))}</td>
+        </tr>`,
+    )
+    .join("");
+
+  const resend = new Resend(apiKey);
+  const { data, error } = await resend.emails.send({
+    from,
+    to: email,
+    replyTo: cleanEnv(process.env.ORDER_NOTIFY_EMAIL) || undefined,
+    subject: `Order received · ${payload.orderId} · Sultani Arts`,
+    text: [
+      `Dear ${payload.customer.name},`,
+      "",
+      "Thank you for choosing Sultani Arts. We have received your order and our team will contact you shortly to confirm it.",
+      "",
+      `Order reference: ${payload.orderId}`,
+      `Delivery city: ${payload.customer.city}`,
+      `Address: ${payload.customer.address}`,
+      `Payment: ${paymentText}`,
+      "",
+      "Items:",
+      itemsText,
+      "",
+      `Order total: ${formatPrice(payload.totalAmount)}`,
+      "",
+      "If you have any questions, reply to this email and our team will be happy to help.",
+      "",
+      "Warm regards,",
+      "Sultani Arts",
+    ].join("\n"),
+    html: `<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#ebe2d4;font-family:Arial,Helvetica,sans-serif;color:#1c1814;">
+    <main style="max-width:600px;margin:0 auto;padding:32px;background:#faf6f0;border:1px solid #e4d9c8;">
+      <p style="color:#8c6a35;text-transform:uppercase;letter-spacing:.2em;">Sultani Arts</p>
+      <h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;">Thank you for your order</h1>
+      <p>Dear ${escapeHtml(payload.customer.name)},</p>
+      <p>We have received your order and our team will contact you shortly to confirm it.</p>
+      <p><strong>Order reference:</strong> ${escapeHtml(payload.orderId)}<br>
+      <strong>Delivery city:</strong> ${escapeHtml(payload.customer.city)}<br>
+      <strong>Address:</strong> ${escapeHtml(payload.customer.address)}<br>
+      <strong>Payment:</strong> ${escapeHtml(paymentText).replaceAll("\n", "<br>")}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+        <thead><tr><th align="left">Piece</th><th>Qty</th><th align="right">Total</th></tr></thead>
+        <tbody>${itemRows}</tbody>
+      </table>
+      <p style="text-align:right;font-size:20px;"><strong>Order total: ${escapeHtml(formatPrice(payload.totalAmount))}</strong></p>
+      <p>If you have any questions, reply to this email and our team will be happy to help.</p>
+      <p>Warm regards,<br>Sultani Arts</p>
+    </main>
+  </body>
+</html>`,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  console.info("Customer order confirmation accepted by Resend", {
+    orderId: payload.orderId,
+    emailId: data?.id,
+  });
 }
