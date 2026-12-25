@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, X } from "lucide-react";
+import { Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { useStore } from "@/components/store-provider";
 import { isAdminSession } from "@/lib/auth-utils";
@@ -85,6 +85,14 @@ export function Navbar() {
           >
             <Search size={18} strokeWidth={1.5} />
           </button>
+          <Link
+            href={isAdmin ? "/admin/dashboard" : "/admin/login"}
+            className="sf-account"
+            aria-label={isAdmin ? "Admin dashboard" : "Studio login"}
+            title={isAdmin ? "Admin dashboard" : "Studio login"}
+          >
+            <UserRound size={18} strokeWidth={1.5} />
+          </Link>
           <button
             type="button"
             onClick={() => setCartOpen(true)}

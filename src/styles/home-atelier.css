@@ -748,6 +748,11 @@
   object-position: center;
 }
 
+.home-atelier .ag a.on img {
+  object-fit: contain;
+  background: var(--olive);
+}
+
 .home-atelier .ag a::after {
   content: "";
   position: absolute;

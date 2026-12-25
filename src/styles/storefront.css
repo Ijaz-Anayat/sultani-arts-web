@@ -190,7 +190,8 @@
   gap: 4px;
 }
 
-.storefront .sf-tools button {
+.storefront .sf-tools button,
+.storefront .sf-tools .sf-account {
   display: flex;
   height: 40px;
   width: 40px;
@@ -199,10 +200,15 @@
   color: var(--ink-soft);
   background: none;
   border: 0;
+  text-decoration: none;
+}
+
+.storefront .sf-tools button {
   cursor: pointer;
 }
 
-.storefront .sf-tools button:hover {
+.storefront .sf-tools button:hover,
+.storefront .sf-tools .sf-account:hover {
   color: var(--orange);
 }
 

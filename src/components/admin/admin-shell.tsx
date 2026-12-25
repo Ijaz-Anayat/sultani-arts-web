@@ -15,7 +15,7 @@ const links = [
   { href: "/admin/discount", label: "Discount", icon: Percent },
   { href: "/admin/cod-fees", label: "COD Fees", icon: Banknote },
   { href: "/admin/frames", label: "Frames", icon: Frame },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/admin/orders", label: "Orders & Profits", icon: ShoppingBag },
 ];
 
 export function AdminShell({
