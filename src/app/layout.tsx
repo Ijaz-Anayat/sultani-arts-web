@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { DM_Sans, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { AuthSessionProvider } from "@/components/auth-session-provider";
 import { SiteFloats } from "@/components/site-floats";
 import { StoreProvider } from "@/components/store-provider";
@@ -15,17 +15,17 @@ import {
 import { SITE_IMAGES } from "@/lib/site-images";
 import "./globals.css";
 
-const playfairDisplay = Playfair_Display({
+const playfairDisplay = localFont({
+  src: "../fonts/playfair-display-latin.woff2",
   variable: "--font-playfair-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const dmSans = localFont({
+  src: "../fonts/dm-sans-latin.woff2",
   variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
   display: "swap",
 });
 
