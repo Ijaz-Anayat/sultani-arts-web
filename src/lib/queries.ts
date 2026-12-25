@@ -1,5 +1,4 @@
 import { unstable_cache } from "next/cache";
-import type { PipelineStage } from "mongoose";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { connectDB } from "@/lib/mongodb";
 import { CATEGORY_FALLBACK_IMAGES, DEFAULT_CATEGORY_IMAGE } from "@/lib/constants";
@@ -15,6 +14,7 @@ import { PageView } from "@/models/PageView";
 import { DEFAULT_SIZES } from "@/lib/constants";
 import { REVIEW_POOL } from "@/lib/review-pool-data";
 import { pickReviewIndexes, type ReviewDTO } from "@/lib/reviews";
+import { compareByHomepagePriority, homepagePriority } from "@/lib/product-priority";
 import type {
   CashOnDeliveryFees,
   CategoryDTO,
@@ -29,6 +29,7 @@ function normalizeProduct<T extends ProductDTO>(product: T): T {
   return {
     ...product,
     images: resolveProductImages(product.images),
+    priority: homepagePriority(product),
   };
 }
 
@@ -78,9 +79,10 @@ export async function getCashOnDeliverySettings(): Promise<{
 async function fetchCategories(): Promise<CategoryDTO[]> {
   await connectDB();
 
-  const [categories, stats] = await Promise.all([
-    Category.find().sort({ name: 1 }).lean(),
-    Product.aggregate<{ _id: unknown; count: number; image?: string }>([
+  const categories = await Category.find().sort({ name: 1 }).lean();
+  let stats: Array<{ _id: unknown; count: number; image?: string }> = [];
+  try {
+    stats = await Product.aggregate<{ _id: unknown; count: number; image?: string }>([
       { $sort: { createdAt: 1 } },
       {
         $group: {
@@ -89,8 +91,10 @@ async function fetchCategories(): Promise<CategoryDTO[]> {
           image: { $first: { $arrayElemAt: ["$images", 0] } },
         },
       },
-    ]),
-  ]);
+    ]);
+  } catch (error) {
+    console.error("Category product stats failed", error);
+  }
 
   const statsMap = new Map(
     stats.map((item) => [
@@ -120,11 +124,36 @@ async function fetchCategories(): Promise<CategoryDTO[]> {
   });
 }
 
+const LIVE_CATALOG_ORIGIN = "https://sultani-arts-web.vercel.app";
+
+async function fetchLiveCategories(): Promise<CategoryDTO[]> {
+  const response = await fetch(`${LIVE_CATALOG_ORIGIN}/api/categories`, {
+    next: { revalidate: STORE_REVALIDATE_SECONDS },
+  });
+  if (!response.ok) return [];
+  const data = (await response.json()) as CategoryDTO[];
+  return Array.isArray(data) ? data : [];
+}
+
 export async function getCategories(): Promise<CategoryDTO[]> {
-  return unstable_cache(fetchCategories, ["categories"], {
-    revalidate: STORE_REVALIDATE_SECONDS,
-    tags: [CACHE_TAGS.categories, CACHE_TAGS.products],
-  })();
+  try {
+    const categories = await unstable_cache(fetchCategories, ["categories", "all"], {
+      revalidate: STORE_REVALIDATE_SECONDS,
+      tags: [CACHE_TAGS.categories, CACHE_TAGS.products],
+    })();
+    if (categories.length > 0) return categories;
+  } catch (error) {
+    console.error("List categories failed", error);
+  }
+
+  if (process.env.VERCEL) return [];
+
+  try {
+    return await fetchLiveCategories();
+  } catch (error) {
+    console.error("Live category fallback failed", error);
+    return [];
+  }
 }
 
 type ProductQueryOptions = {
@@ -146,24 +175,13 @@ async function fetchProducts(
   }
 
   if (options.priorityOrder) {
-    const pipeline: PipelineStage[] = [
-      { $match: filter },
-      { $addFields: { sortPriority: { $ifNull: ["$priority", 20] } } },
-      { $sort: { sortPriority: 1, createdAt: -1 } },
-      ...(options.limit && options.limit > 0 ? [{ $limit: options.limit }] : []),
-      {
-        $lookup: {
-          from: Category.collection.name,
-          localField: "category",
-          foreignField: "_id",
-          as: "category",
-        },
-      },
-      { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
-      { $project: { sortPriority: 0 } },
-    ];
-    const products = await Product.aggregate(pipeline);
-    return serialize(products as unknown as ProductDTO[]).map(normalizeProduct);
+    const products = await Product.find(filter).populate("category").lean();
+    const normalized = serialize(products as unknown as ProductDTO[]).map(normalizeProduct);
+    normalized.sort(compareByHomepagePriority);
+    if (options.limit && options.limit > 0) {
+      return normalized.slice(0, options.limit);
+    }
+    return normalized;
   }
 
   let query = Product.find(filter).populate("category").sort({ createdAt: -1 });
@@ -177,7 +195,7 @@ export async function getProducts(
   options: ProductQueryOptions = {},
 ): Promise<ProductDTO[]> {
   const limitKey = options.limit && options.limit > 0 ? String(options.limit) : "all";
-  const priorityKey = options.priorityOrder ? "priority" : "date";
+  const priorityKey = options.priorityOrder ? "priority-missing-last" : "date";
   return unstable_cache(
     () => fetchProducts(categorySlug, options),
     ["products", categorySlug ?? "all", limitKey, priorityKey],

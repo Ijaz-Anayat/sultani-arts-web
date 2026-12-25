@@ -22,15 +22,13 @@ export default async function CustomOrderPage() {
         <RevealOnScroll>
           <div className="mb-10 grid gap-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
             <div className="max-w-2xl">
-              <p className="font-sans text-[0.65rem] tracking-[0.28em] text-burnt-orange uppercase">
-                Made for your space
-              </p>
+              <p className="sf-kicker">Made for your space</p>
               <h1 className="mt-2 font-serif text-4xl sm:text-5xl">Custom calligraphy</h1>
               <p className="mt-4 font-sans text-sm leading-7 text-muted">
-                Choose a medium and size, then share the words you would like us to write.
+                Four short steps: share the words, choose the artwork, add delivery details, then confirm.
               </p>
             </div>
-            <div className="relative aspect-[5/3] overflow-hidden bg-parchment lg:aspect-[4/3]">
+            <div className="relative aspect-[5/3] overflow-hidden rounded-[6px] bg-parchment lg:aspect-[4/3]">
               <Image
                 src={SITE_IMAGES.hero}
                 alt="Arabic calligraphy being written in an artist's studio"

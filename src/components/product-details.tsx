@@ -69,7 +69,7 @@ export function ProductDetails({
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,26rem)] lg:items-start lg:justify-center lg:gap-10">
       <div className="mx-auto w-full max-w-sm sm:max-w-md lg:mx-0 lg:max-w-none">
-        <div className="relative aspect-[5/6] max-h-[min(58vh,480px)] w-full overflow-hidden bg-parchment sm:aspect-[4/5]">
+        <div className="relative aspect-[5/6] max-h-[min(58vh,480px)] w-full overflow-hidden rounded-[6px] bg-parchment sm:aspect-[4/5]">
           {image ? (
             <Image
               src={image}
@@ -100,18 +100,14 @@ export function ProductDetails({
       </div>
 
       <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
-        <p className="font-sans text-[0.62rem] tracking-[0.28em] text-burnt-orange uppercase">
-          {categoryName}
-        </p>
+        <p className="sf-kicker">{categoryName}</p>
         <h1 className="mt-2 font-serif text-2xl leading-tight sm:text-3xl">{product.title}</h1>
         <p className="mt-4 font-sans text-[0.9rem] leading-7 text-ink-soft sm:text-[0.94rem]">
           {product.description}
         </p>
 
         <div className="mt-6">
-          <p className="font-sans text-[0.62rem] tracking-[0.22em] text-muted uppercase">
-            Size
-          </p>
+          <p className="text-sm font-medium text-muted">Size</p>
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {product.sizes.map((option, index) => {
               const available = isSizeInStock(option);
@@ -163,7 +159,7 @@ export function ProductDetails({
 
         {framesEnabled ? (
           <div className="mt-6">
-            <p className="font-sans text-[0.62rem] tracking-[0.22em] text-muted uppercase">Frame</p>
+            <p className="text-sm font-medium text-muted">Frame</p>
             {frameOptions.length > 0 ? (
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <button type="button" onClick={() => setSelectedFrameId("")} className={`border px-3 py-3 text-left text-sm ${selectedFrameId === "" ? "border-ink bg-cream" : "border-line bg-ivory"}`}>No frame</button>
@@ -204,7 +200,7 @@ export function ProductDetails({
             });
             setCartOpen(true);
           }}
-          className="mt-5 w-full bg-ink py-3 font-sans text-[0.68rem] tracking-[0.22em] text-ivory uppercase transition-colors hover:bg-burnt-orange disabled:opacity-50 sm:py-3.5 sm:text-[0.72rem] sm:tracking-[0.24em]"
+          className="sf-btn mt-5 w-full"
         >
           {selectedInStock
             ? `Add to cart · ${formatPrice(selectedDiscounted + (selectedFrame?.price ?? 0))}`

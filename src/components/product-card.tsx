@@ -108,17 +108,17 @@ export function ProductCard({
   return (
     <RevealOnScroll className="product-card-reveal h-full">
       <article className="group flex h-full min-w-0 flex-col">
-      <div className={`relative overflow-hidden bg-parchment ${compact ? "mb-2 sm:mb-3" : "mb-3 sm:mb-4"}`}>
+      <div className={`sf-card-media relative overflow-hidden rounded-[6px] bg-parchment ${compact ? "mb-2 sm:mb-3" : "mb-3 sm:mb-4"}`}>
         <Link
           href={`/product/${product._id}`}
-          className={`relative block w-full overflow-hidden ${compact ? "aspect-[3/4]" : "aspect-[4/5]"}`}
+          className="relative block aspect-square w-full overflow-hidden"
         >
           <Image
             src={imageSrc}
             alt={product.title}
             fill
             onError={() => setFailedImage(image)}
-            className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+            className="object-contain object-center"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
           />
         </Link>
@@ -140,14 +140,14 @@ export function ProductCard({
           <button
             type="button"
             onClick={handleAdd}
-            className="absolute inset-x-2 bottom-2 hidden bg-ink py-2.5 font-sans text-[0.62rem] tracking-[0.16em] text-ivory uppercase transition-all duration-300 hover:bg-burnt-orange sm:inset-x-4 sm:bottom-4 sm:block sm:translate-y-0 sm:py-3 sm:text-[0.68rem] sm:tracking-[0.26em] sm:opacity-100 md:translate-y-3 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
+            className="sf-btn sf-card-add"
           >
             Add to Cart
           </button>
         ) : null}
       </div>
       <div className="flex flex-1 flex-col">
-        <p className="truncate font-sans text-[0.58rem] tracking-[0.12em] text-burnt-orange uppercase sm:text-[0.65rem] sm:tracking-[0.22em]">
+        <p className="sf-kicker truncate text-[0.78rem]">
           {categoryName}
         </p>
         <div className="mt-1">
@@ -167,19 +167,11 @@ export function ProductCard({
               size="sm"
             />
           </p>
-          {canAdd ? (
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="mt-3 w-full bg-ink py-2.5 font-sans text-[0.62rem] tracking-[0.16em] text-ivory uppercase transition-colors hover:bg-burnt-orange sm:hidden"
-            >
-              Add to Cart
-            </button>
-          ) : (
+          {!canAdd ? (
             <p className="mt-3 font-sans text-[0.62rem] tracking-[0.14em] text-muted uppercase">
               Out of stock
             </p>
-          )}
+          ) : null}
         </div>
       </div>
       </article>

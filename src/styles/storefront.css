@@ -1,0 +1,912 @@
+.storefront {
+  --orange: #b6532d;
+  --orange-deep: #9a4022;
+  --white: #fffcf8;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --io: cubic-bezier(0.65, 0, 0.35, 1);
+  --gut: clamp(20px, 4.5vw, 72px);
+  --f-body: var(--font-figtree), system-ui, sans-serif;
+  --f-display: var(--font-gloock), Georgia, serif;
+  --f-hero: var(--font-bricolage), system-ui, sans-serif;
+  font-family: var(--f-body);
+  color: var(--ink);
+  background: var(--ivory);
+  -webkit-font-smoothing: antialiased;
+}
+
+.storefront .font-sans {
+  font-family: var(--f-body) !important;
+}
+
+.storefront .font-serif {
+  font-family: var(--f-display) !important;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.storefront h1,
+.storefront h2 {
+  text-wrap: pretty;
+}
+
+.storefront .sf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 10px;
+  font-family: var(--f-body);
+  font-weight: 620;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--orange);
+  color: #fffcf8;
+  transition:
+    background 0.25s,
+    transform 0.25s;
+}
+
+.storefront .sf-btn:hover {
+  background: var(--orange-deep);
+}
+
+.storefront .sf-btn:active {
+  transform: scale(0.97);
+}
+
+.storefront .sf-btn:disabled {
+  opacity: 0.55;
+  transform: none;
+}
+
+.storefront .sf-card-media img {
+  object-fit: contain;
+  object-position: center;
+  padding: 8px 8px 52px;
+}
+
+@media (min-width: 640px) {
+  .storefront .sf-card-media img {
+    padding: 12px 12px 60px;
+  }
+}
+
+.storefront .sf-card-add {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .storefront .sf-card-add {
+    inset-inline: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (min-width: 768px) {
+  .storefront .sf-card-add {
+    transform: translateY(12px);
+    opacity: 0;
+    transition:
+      background 0.25s,
+      transform 0.25s,
+      opacity 0.25s;
+  }
+
+  .storefront .group:hover .sf-card-add,
+  .storefront .group:focus-within .sf-card-add {
+    transform: none;
+    opacity: 1;
+  }
+
+  .storefront .sf-card-add:active {
+    transform: scale(0.97);
+  }
+}
+
+.storefront .sf-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--ivory);
+  font-family: var(--f-body);
+  font-weight: 620;
+  color: var(--ink);
+  transition: border-color 0.25s, background 0.25s;
+}
+
+.storefront .sf-btn-ghost:hover {
+  border-color: var(--gold);
+  background: var(--cream);
+}
+
+.storefront .sf-top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  height: 92px;
+  padding: 0 var(--gut);
+  background: var(--ivory);
+}
+
+.storefront .sf-lg {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+}
+
+.storefront .sf-lg span {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.storefront .sf-lg img {
+  height: 54px;
+  width: auto;
+}
+
+.storefront .sf-top nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 18px 22px;
+  font-weight: 560;
+}
+
+.storefront .sf-top nav a {
+  color: var(--ink);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  padding: 4px 0;
+  transition: background-size 0.4s var(--out);
+}
+
+.storefront .sf-top nav a:hover,
+.storefront .sf-top nav a.is-active {
+  background-size: 100% 2px;
+}
+
+.storefront .sf-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.storefront .sf-tools button {
+  display: flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.storefront .sf-tools button:hover {
+  color: var(--orange);
+}
+
+.storefront .sf-cart {
+  position: relative;
+}
+
+.storefront .sf-cart em {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--ivory);
+  font-style: normal;
+  font-size: 0.58rem;
+  line-height: 16px;
+  text-align: center;
+}
+
+.storefront .sf-menu-btn {
+  display: none;
+}
+
+.storefront .sf-menu {
+  display: none;
+}
+
+.storefront .sf-search {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  background: var(--cream);
+  border-top: 1px solid var(--line);
+  transition:
+    max-height 0.3s,
+    opacity 0.3s;
+}
+
+.storefront .sf-search.is-open {
+  max-height: 7rem;
+  opacity: 1;
+}
+
+.storefront .sf-search form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px var(--gut);
+}
+
+.storefront .sf-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--f-display);
+  font-size: 1.1rem;
+  outline: none;
+}
+
+.storefront .sf-search button {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.storefront .sf-cart-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(28 24 20 / 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.storefront .sf-cart-mask.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.storefront .sf-cart-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 420px);
+  height: 100%;
+  background: var(--ivory);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 25px 50px -12px rgb(28 24 20 / 0.25);
+  transform: translateX(100%);
+  transition: transform 0.5s var(--out);
+}
+
+.storefront .sf-cart-drawer.is-open {
+  transform: none;
+}
+
+.storefront .sf-cart-head,
+.storefront .sf-cart-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.storefront .sf-cart-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+
+.storefront .sf-cart-head h2,
+.storefront .sf-cart-title {
+  font-family: var(--f-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.storefront .sf-cart-head h2 {
+  font-size: 1.5rem;
+}
+
+.storefront .sf-cart-head button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.storefront .sf-cart-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.storefront .sf-cart-body > p {
+  font-family: var(--f-display);
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+
+.storefront .sf-cart-body ul {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.storefront .sf-cart-body li {
+  display: flex;
+  gap: 16px;
+}
+
+.storefront .sf-cart-thumb {
+  position: relative;
+  height: 80px;
+  width: 64px;
+  overflow: hidden;
+  background: var(--cream);
+}
+
+.storefront .sf-cart-title {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.storefront .sf-cart-meta {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.storefront .sf-cart-body li button {
+  margin-top: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--orange);
+  font-size: 0.75rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.storefront .sf-cart-foot > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 560;
+}
+
+@media (max-width: 960px) {
+  .storefront .sf-top {
+    gap: 12px;
+  }
+
+  .storefront .sf-top nav {
+    display: none;
+  }
+
+  .storefront .sf-menu-btn {
+    display: block;
+    padding: 12px 20px;
+    border-radius: 10px;
+    background: var(--ivory);
+    color: var(--ink);
+    font-weight: 640;
+    z-index: 101;
+    position: relative;
+    border: 1px solid var(--line);
+    cursor: pointer;
+  }
+
+  .storefront .sf-top.is-open .sf-menu-btn {
+    background: var(--white);
+  }
+
+  .storefront .sf-menu {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: var(--orange);
+    color: var(--white);
+    padding: var(--gut);
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    transition:
+      clip-path 0.6s var(--io),
+      visibility 0s 0.6s;
+  }
+
+  .storefront .sf-menu.is-open {
+    clip-path: inset(0);
+    visibility: visible;
+    transition: clip-path 0.6s var(--io);
+  }
+
+  .storefront .sf-menu a,
+  .storefront .sf-menu button {
+    font: 640 clamp(1.55rem, 8vw, 2.4rem) / 1.2 var(--f-hero);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    color: inherit;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .storefront .sf-menu a.is-active {
+    text-decoration: underline;
+    text-underline-offset: 8px;
+    text-decoration-thickness: 2px;
+  }
+
+  .storefront .sf-top.is-open {
+    position: fixed;
+    left: 0;
+    right: 0;
+    background: transparent;
+  }
+
+  .storefront .sf-top.is-open .sf-tools {
+    display: none;
+  }
+}
+
+.storefront .sf-kicker {
+  font-family: var(--f-body);
+  font-size: 0.82rem;
+  font-weight: 560;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--orange);
+}
+
+.storefront .uppercase {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-weight: 560;
+}
+
+.storefront .sf-btn-light {
+  background: var(--white, #fffcf8);
+  color: var(--ink);
+}
+
+.storefront .sf-btn-light:hover {
+  background: #efe6d8;
+}
+
+.storefront .sf-wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.storefront .sf-wizard-step {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ivory);
+  padding: 10px 10px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.storefront .sf-wizard-step.is-active {
+  border-color: var(--ink);
+  background: var(--cream);
+}
+
+.storefront .sf-wizard-step.is-complete {
+  border-color: color-mix(in srgb, var(--orange) 45%, var(--line));
+}
+
+.storefront .sf-wizard-index {
+  display: grid;
+  height: 28px;
+  width: 28px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--orange);
+}
+
+.storefront .sf-wizard-step.is-active .sf-wizard-index,
+.storefront .sf-wizard-step.is-complete .sf-wizard-index {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: #fffcf8;
+}
+
+@media (max-width: 639px) {
+  .storefront .sf-wizard-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .storefront .sf-wizard-step {
+    min-height: 52px;
+    justify-content: center;
+    padding: 8px 6px;
+  }
+
+  .storefront .sf-wizard-step > span:last-child {
+    display: none;
+  }
+}
+
+.storefront input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.storefront textarea,
+.storefront select {
+  border-radius: 10px;
+}
+
+.storefront main .border.border-line,
+.storefront aside.border,
+.storefront section.border {
+  border-radius: 10px;
+}
+
+.storefront button.border {
+  border-radius: 10px;
+}
+
+.storefront .sf-about-wrap {
+  width: min(1180px, calc(100% - 2 * var(--gut)));
+  margin-inline: auto;
+}
+
+.storefront .sf-about-hero {
+  display: grid;
+  gap: clamp(28px, 5vw, 64px);
+  width: min(1180px, calc(100% - 2 * var(--gut)));
+  margin: 0 auto;
+  padding: clamp(36px, 6vw, 84px) 0 clamp(48px, 7vw, 92px);
+}
+
+.storefront .sf-about-hero h1,
+.storefront .sf-about h2 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+.storefront .sf-about-hero h1 {
+  margin-top: 12px;
+  max-width: 11ch;
+  font-size: clamp(2.7rem, 6.4vw, 5.5rem);
+}
+
+.storefront .sf-about h2 {
+  margin-top: 10px;
+  font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+}
+
+.storefront .sf-about-lead,
+.storefront .sf-about-story-copy,
+.storefront .sf-about-visit p {
+  max-width: 38rem;
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+  line-height: 1.75;
+}
+
+.storefront .sf-about-lead {
+  margin-top: 22px;
+}
+
+.storefront .sf-about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.storefront .sf-about-hero-media,
+.storefront .sf-about-story-main,
+.storefront .sf-about-story-side,
+.storefront .sf-about-work-media,
+.storefront .sf-about-gallery {
+  position: relative;
+  overflow: hidden;
+  background: var(--parchment);
+}
+
+.storefront .sf-about-hero-media {
+  min-height: 420px;
+  border-radius: 8px;
+}
+
+.storefront .sf-about-hero-media figcaption {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ivory) 92%, transparent);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.storefront .sf-about-hero-media figcaption span:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.storefront .sf-about-story,
+.storefront .sf-about-galleries {
+  background: var(--sage);
+  padding: clamp(64px, 8vw, 112px) 0;
+}
+
+.storefront .sf-about-story-grid,
+.storefront .sf-about-visit-grid {
+  display: grid;
+  gap: clamp(28px, 5vw, 72px);
+}
+
+.storefront .sf-about-story-copy {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.storefront .sf-about-story-media {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+  min-height: 420px;
+}
+
+.storefront .sf-about-story-main,
+.storefront .sf-about-story-side,
+.storefront .sf-about-work-media {
+  border-radius: 8px;
+}
+
+.storefront .sf-about-craft,
+.storefront .sf-about-works {
+  padding: clamp(64px, 8vw, 112px) 0;
+}
+
+.storefront .sf-about-head {
+  max-width: 16ch;
+}
+
+.storefront .sf-about-head-row {
+  display: flex;
+  max-width: none;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.storefront .sf-about-text-link {
+  color: var(--orange);
+  font-weight: 600;
+}
+
+.storefront .sf-about-craft-grid,
+.storefront .sf-about-works-grid,
+.storefront .sf-about-gallery-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+.storefront .sf-about-craft-grid article {
+  height: 100%;
+  padding: 26px 24px 28px;
+  border-top: 1px solid var(--line);
+}
+
+.storefront .sf-about-craft-grid span {
+  color: var(--orange);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.storefront .sf-about-craft-grid h3,
+.storefront .sf-about-work h3,
+.storefront .sf-about-gallery h3 {
+  margin-top: 14px;
+  font-family: var(--f-display);
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.storefront .sf-about-craft-grid p,
+.storefront .sf-about-work p,
+.storefront .sf-about-gallery p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.storefront .sf-about-work {
+  display: block;
+}
+
+.storefront .sf-about-work-media {
+  aspect-ratio: 4 / 5;
+}
+
+.storefront .sf-about-gallery {
+  display: block;
+  min-height: 280px;
+  border-radius: 8px;
+  color: #fffcf8;
+}
+
+.storefront .sf-about-gallery::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, rgba(28, 24, 20, 0.72));
+}
+
+.storefront .sf-about-gallery div {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  left: 18px;
+  z-index: 1;
+}
+
+.storefront .sf-about-gallery h3,
+.storefront .sf-about-gallery p {
+  color: #fffcf8;
+}
+
+.storefront .sf-about-visit {
+  background: var(--ink);
+  color: var(--ivory);
+  padding: clamp(64px, 8vw, 112px) 0;
+}
+
+.storefront .sf-about-visit .sf-kicker {
+  color: var(--gold-soft);
+}
+
+.storefront .sf-about-visit h2 {
+  max-width: 14ch;
+  color: var(--ivory);
+}
+
+.storefront .sf-about-visit p {
+  margin-top: 18px;
+  color: color-mix(in srgb, var(--ivory) 78%, transparent);
+}
+
+.storefront .sf-about-visit-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 28px;
+  border: 1px solid color-mix(in srgb, var(--ivory) 16%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ivory) 5%, transparent);
+}
+
+.storefront .sf-about-visit-card > a {
+  color: var(--ivory);
+}
+
+.storefront .sf-about-visit-card > a:hover {
+  color: var(--gold-soft);
+}
+
+.storefront .sf-about-visit-card .sf-btn,
+.storefront .sf-about-visit-card .sf-btn:hover {
+  color: #fffcf8;
+}
+
+.storefront .sf-about-visit .sf-btn-ghost {
+  border-color: color-mix(in srgb, var(--ivory) 28%, transparent);
+  background: transparent;
+  color: var(--ivory);
+}
+
+.storefront .sf-about-visit .sf-btn-ghost:hover {
+  border-color: var(--gold-soft);
+  background: color-mix(in srgb, var(--ivory) 8%, transparent);
+}
+
+@media (min-width: 960px) {
+  .storefront .sf-about-hero,
+  .storefront .sf-about-story-grid,
+  .storefront .sf-about-visit-grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+  }
+
+  .storefront .sf-about-hero-media {
+    min-height: 620px;
+  }
+
+  .storefront .sf-about-craft-grid,
+  .storefront .sf-about-gallery-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .storefront .sf-about-works-grid {
+    grid-template-columns: 1.1fr 0.95fr 1.15fr;
+  }
+
+  .storefront .sf-about-works-grid .sf-about-work:nth-child(2) .sf-about-work-media {
+    aspect-ratio: 4 / 5.4;
+  }
+}
+
+@media (max-width: 959px) {
+  .storefront .sf-about-hero-media {
+    min-height: 360px;
+  }
+
+  .storefront .sf-about-story-media {
+    min-height: 320px;
+  }
+
+  .storefront .sf-about-head-row {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 959px) {
+  .storefront .sf-about-craft-grid,
+  .storefront .sf-about-gallery-grid,
+  .storefront .sf-about-works-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

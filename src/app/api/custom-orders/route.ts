@@ -3,7 +3,6 @@ import { connectDB } from "@/lib/mongodb";
 import { getCustomOrderOptions } from "@/lib/custom-order-options";
 import { frameMatchesSize } from "@/lib/frames";
 import { notifyNewOrder } from "@/lib/notify-order";
-import { Frame } from "@/models/Frame";
 import { Order } from "@/models/Order";
 
 type CustomOrderBody = {
@@ -75,35 +74,26 @@ export async function POST(request: Request) {
     }
 
     await connectDB();
-    let frameColor: string | undefined;
-    let framePrice = 0;
-    let frameSize: string | undefined;
-
+    let frame: (typeof options.frames)[number] | undefined;
     if (body.frameId) {
-      if (!paintingType.framesEnabled) {
-        return NextResponse.json({ error: "Frames are not enabled for this category" }, { status: 400 });
-      }
-      const frame = await Frame.findById(body.frameId).lean();
+      frame = options.frames.find((entry) => entry._id === body.frameId);
       if (!frame || !frameMatchesSize(frame.sizeLabel, size.label)) {
-        return NextResponse.json({ error: "Selected frame is not available for this size" }, { status: 400 });
+        return NextResponse.json({ error: "That frame does not fit the selected painting size" }, { status: 400 });
       }
-      frameColor = frame.color;
-      framePrice = frame.price;
-      frameSize = frame.sizeLabel;
     }
 
-    const totalAmount = size.price + framePrice;
+    const totalAmount = size.price + (frame?.price ?? 0);
     const item = {
       title: `Custom ${paintingType.name} commission`,
       size: size.label,
       price: totalAmount,
       quantity: 1,
-      frameColor,
-      framePrice: framePrice || undefined,
-      frameSize,
+      frameColor: frame?.color,
+      framePrice: frame?.price,
       paintingType: paintingType.name,
       requestedText,
       designNotes: designNotes || undefined,
+      frameSize: frame?.sizeLabel,
       referenceImageUrl: referenceImageUrl || undefined,
     };
     const customer = { name, phone, address, city };
@@ -123,10 +113,7 @@ export async function POST(request: Request) {
         totalAmount,
       });
     } catch (notifyError) {
-      console.error("Custom order email failed", {
-        orderId: String(order._id),
-        error: notifyError,
-      });
+      console.error("Custom order email failed", notifyError);
     }
 
     return NextResponse.json({ _id: String(order._id) }, { status: 201 });

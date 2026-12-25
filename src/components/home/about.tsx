@@ -34,9 +34,7 @@ export function About() {
 
         <RevealOnScroll direction="right" delay={100}>
           <div>
-          <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase sm:text-[0.7rem] sm:tracking-[0.36em]">
-            The House
-          </p>
+          <p className="sf-kicker">The house</p>
           <h2 className="mt-3 font-serif text-3xl leading-tight sm:mt-4 sm:text-4xl md:text-5xl">
             Where tradition meets
             <span className="italic text-burnt-orange"> contemporary art.</span>
@@ -60,7 +58,7 @@ export function About() {
           </div>
           <a
             href="/contact"
-            className="mt-8 inline-flex border-b border-gold pb-1 font-sans text-[0.68rem] tracking-[0.16em] text-burnt-orange uppercase transition-colors hover:border-ink hover:text-ink sm:mt-10 sm:text-[0.72rem] sm:tracking-[0.26em]"
+            className="mt-8 inline-block font-semibold text-burnt-orange underline underline-offset-[3px] sm:mt-10"
           >
             Visit the atelier
           </a>

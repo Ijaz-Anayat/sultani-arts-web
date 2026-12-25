@@ -36,9 +36,7 @@ export async function FeaturedCategories({ compact = false }: { compact?: boolea
           <RevealOnScroll>
             <div className="mb-8 flex flex-col justify-between gap-3 sm:mb-12 md:mb-16 md:flex-row md:items-end md:gap-4">
               <div>
-                <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase sm:text-[0.7rem] sm:tracking-[0.36em]">
-                  The Gallery
-                </p>
+                <p className="sf-kicker">The gallery</p>
                 <h2 className="mt-2 font-serif text-3xl sm:mt-3 sm:text-4xl md:text-5xl">
                   Featured categories
                 </h2>
@@ -91,7 +89,7 @@ function CategoryCard({
     <RevealOnScroll delay={delay} className={className}>
       <Link
         href={`/shop?category=${category.slug}`}
-        className="group relative block h-full overflow-hidden bg-cream"
+        className="group relative block h-full overflow-hidden rounded-[6px] bg-cream"
       >
       <Image
         src={category.image || DEFAULT_CATEGORY_IMAGE}
@@ -108,7 +106,7 @@ function CategoryCard({
         <h3 className="mt-1 font-serif text-[1.15rem] leading-snug text-ivory sm:text-2xl md:text-[1.7rem]">
           {category.name}
         </h3>
-        <span className="mt-2 hidden font-sans text-[0.65rem] tracking-[0.22em] text-ivory/80 uppercase transition-colors group-hover:text-gold-soft sm:mt-3 sm:inline-block">
+        <span className="mt-2 hidden text-sm font-medium text-ivory/80 transition-colors group-hover:text-gold-soft sm:mt-3 sm:inline-block">
           Enter collection
         </span>
       </div>

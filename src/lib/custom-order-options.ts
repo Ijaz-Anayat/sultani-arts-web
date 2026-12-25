@@ -53,6 +53,27 @@ function productCategoryId(product: ProductDTO) {
   return typeof product.category === "string" ? product.category : product.category._id;
 }
 
+function canonicalSizeKey(label: string) {
+  const category = label.trim().match(/^(small|medium|large)\b/i)?.[1]?.toLowerCase() ?? "";
+  const dimensions = label.match(/(\d+)\s*[x×]\s*(\d+)/i);
+  if (!dimensions) return label.trim().toLowerCase().replace(/\s+/g, " ");
+  return `${category || "size"}:${dimensions[1]}x${dimensions[2]}`;
+}
+
+function sizeLabelScore(label: string) {
+  return (/\(\s*\d+\s*x\s*\d+\s*in\s*\)/i.test(label) ? 0 : 2) + (/\s{2,}/.test(label) || !label.includes(")") ? 1 : 0);
+}
+
+function pickCheaperSize(
+  current: { label: string; price: number } | undefined,
+  next: { label: string; price: number },
+) {
+  if (!current) return next;
+  if (next.price < current.price) return next;
+  if (next.price > current.price) return current;
+  return sizeLabelScore(next.label) < sizeLabelScore(current.label) ? next : current;
+}
+
 export async function getCustomOrderOptions(): Promise<CustomOrderOptions> {
   const [categoriesResult, productsResult, framesResult] = await Promise.allSettled([
     getCategories(),
@@ -66,20 +87,18 @@ export async function getCustomOrderOptions(): Promise<CustomOrderOptions> {
   const paintingTypes = categories
     .filter((category) => /calligraphy|canvas|oil|painting/i.test(`${category.name} ${category.slug}`))
     .map((category) => {
-      const prices = new Map<string, number>();
+      const prices = new Map<string, { label: string; price: number }>();
 
       for (const product of products.filter((entry) => productCategoryId(entry) === category._id)) {
         for (const size of product.sizes) {
-          const current = prices.get(size.label);
-          if (current === undefined || size.price < current) {
-            prices.set(size.label, size.price);
-          }
+          const key = canonicalSizeKey(size.label);
+          prices.set(key, pickCheaperSize(prices.get(key), { label: size.label, price: size.price }));
         }
       }
 
       const fallback = FALLBACK_TYPES.find((type) => type.slug === category.slug);
       const sizes = prices.size > 0
-        ? [...prices.entries()].map(([label, price]) => ({ label, price }))
+        ? [...prices.values()]
         : fallback?.sizes.map((size) => ({ ...size })) ?? [];
 
       return {

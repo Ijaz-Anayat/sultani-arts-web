@@ -10,9 +10,7 @@ export function WhyChoose() {
       <div className="mx-auto max-w-[1400px]">
         <RevealOnScroll>
           <div className="mx-auto max-w-2xl px-2 text-center">
-          <p className="font-sans text-[0.65rem] tracking-[0.22em] text-burnt-orange uppercase sm:text-[0.7rem] sm:tracking-[0.36em]">
-            Why Sultani
-          </p>
+          <p className="sf-kicker">Why Sultani</p>
           <h2 className="mt-2 font-serif text-3xl text-pretty sm:mt-3 sm:text-4xl md:text-5xl">
             Why choose Sultani Arts
           </h2>

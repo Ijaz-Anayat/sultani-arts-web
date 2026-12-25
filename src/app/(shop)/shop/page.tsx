@@ -48,17 +48,15 @@ export default async function ShopPage({
       <div className="mx-auto max-w-[1400px]">
         <RevealOnScroll>
           <div>
-            <p className="font-sans text-[0.65rem] tracking-[0.28em] text-burnt-orange uppercase">
-              The collection
-            </p>
+            <p className="sf-kicker">The collection</p>
             <h1 className="mt-2 font-serif text-4xl sm:text-5xl">
               {active ? active.name : "Shop"}
             </h1>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link
                 href="/shop"
-                className={`px-4 py-2 font-sans text-[0.65rem] tracking-[0.18em] uppercase ${
-                  !category ? "bg-ink text-ivory" : "border border-line text-ink-soft"
+                className={`rounded-[10px] px-4 py-2 font-medium ${
+                  !category ? "bg-[#b6532d] text-ivory" : "border border-line text-ink-soft"
                 }`}
               >
                 All
@@ -67,9 +65,9 @@ export default async function ShopPage({
                 <Link
                   key={item._id}
                   href={`/shop?category=${item.slug}`}
-                  className={`px-4 py-2 font-sans text-[0.65rem] tracking-[0.18em] uppercase ${
+                  className={`rounded-[10px] px-4 py-2 font-medium ${
                     category === item.slug
-                      ? "bg-ink text-ivory"
+                      ? "bg-[#b6532d] text-ivory"
                       : "border border-line text-ink-soft"
                   }`}
                 >

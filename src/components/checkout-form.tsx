@@ -92,9 +92,7 @@ export function CheckoutForm({ cashOnDeliveryFees }: { cashOnDeliveryFees: CashO
   if (orderId) {
     return (
       <div className="border border-line bg-cream/50 px-6 py-16 text-center">
-        <p className="font-sans text-[0.65rem] tracking-[0.28em] text-burnt-orange uppercase">
-          Confirmed
-        </p>
+        <p className="sf-kicker">Confirmed</p>
         <h1 className="mt-3 font-serif text-4xl">Thank you</h1>
         <p className="mx-auto mt-4 max-w-md font-serif text-lg text-muted">
           Your order has been received. We will contact you shortly to confirm
@@ -117,7 +115,7 @@ export function CheckoutForm({ cashOnDeliveryFees }: { cashOnDeliveryFees: CashO
               href={whatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-block bg-[#25D366] px-6 py-3 font-sans text-[0.68rem] tracking-[0.12em] text-white uppercase transition-colors hover:bg-[#20bd5a]"
+              className="sf-btn mt-4 bg-[#25D366] hover:bg-[#20bd5a]"
             >
               Send order details to Sultani Arts
             </a>
@@ -135,7 +133,7 @@ export function CheckoutForm({ cashOnDeliveryFees }: { cashOnDeliveryFees: CashO
         ) : null}
         <Link
           href="/shop"
-          className="mt-8 inline-block bg-ink px-6 py-3 font-sans text-[0.68rem] tracking-[0.2em] text-ivory uppercase"
+          className="sf-btn mt-8"
         >
           Continue browsing
         </Link>
@@ -149,7 +147,7 @@ export function CheckoutForm({ cashOnDeliveryFees }: { cashOnDeliveryFees: CashO
         <h1 className="font-serif text-4xl">Your cart is empty</h1>
         <Link
           href="/shop"
-          className="mt-6 inline-block font-sans text-[0.7rem] tracking-[0.2em] text-burnt-orange uppercase"
+          className="sf-btn mt-6"
         >
           Browse the collection
         </Link>
@@ -220,7 +218,7 @@ export function CheckoutForm({ cashOnDeliveryFees }: { cashOnDeliveryFees: CashO
         <button
           type="submit"
           disabled={pending}
-          className="flex min-h-12 w-full flex-wrap items-center justify-center gap-x-2 bg-ink px-3 py-3 font-sans text-[0.68rem] tracking-[0.12em] text-ivory uppercase hover:bg-burnt-orange disabled:opacity-60 sm:text-[0.72rem] sm:tracking-[0.2em]"
+          className="sf-btn w-full flex-wrap gap-x-2"
         >
           <span>{pending ? "Placing order…" : "Place order"}</span>
           <span className="whitespace-nowrap tracking-normal">{formatPrice(total)}</span>
@@ -267,7 +265,7 @@ export function CheckoutForm({ cashOnDeliveryFees }: { cashOnDeliveryFees: CashO
               <span>{formatPrice(codFee)}</span>
             </div>
           ) : null}
-          <div className="flex justify-between border-t border-line pt-3 font-sans uppercase tracking-wide">
+          <div className="flex justify-between border-t border-line pt-3 font-medium">
             <span>Total</span>
             <span>{formatPrice(total)}</span>
           </div>

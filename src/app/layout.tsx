@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import { AuthSessionProvider } from "@/components/auth-session-provider";
+import { SiteFloats } from "@/components/site-floats";
 import { StoreProvider } from "@/components/store-provider";
 import { getGlobalDiscountPercent } from "@/lib/queries";
 import {
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <AuthSessionProvider>
           <StoreProvider globalDiscountPercent={globalDiscountPercent}>
             {children}
+            <SiteFloats />
           </StoreProvider>
         </AuthSessionProvider>
       </body>

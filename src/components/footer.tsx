@@ -18,7 +18,7 @@ export async function Footer() {
         <RevealOnScroll>
           <div className="lg:col-span-1">
             <Logo variant="light" />
-            <p className="mt-6 max-w-xs font-serif text-lg leading-relaxed text-ivory/75">
+            <p className="mt-6 max-w-xs leading-relaxed text-ivory/75">
               An atelier for calligraphy and artistic pieces that carry heritage
               into contemporary spaces.
             </p>
@@ -53,15 +53,13 @@ export async function Footer() {
 
         <RevealOnScroll delay={80}>
           <div>
-            <h3 className="font-sans text-[0.7rem] tracking-[0.28em] text-gold-soft uppercase">
-              Quick links
-            </h3>
+            <h3 className="font-serif text-2xl text-ivory">Quick links</h3>
             <ul className="mt-5 space-y-3">
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="font-serif text-lg text-ivory/80 transition-colors hover:text-gold-soft"
+                    className="text-ivory/80 transition-colors hover:text-gold-soft"
                   >
                     {link.label}
                   </a>
@@ -73,15 +71,13 @@ export async function Footer() {
 
         <RevealOnScroll delay={120}>
           <div>
-            <h3 className="font-sans text-[0.7rem] tracking-[0.28em] text-gold-soft uppercase">
-              Shop categories
-            </h3>
+            <h3 className="font-serif text-2xl text-ivory">Shop categories</h3>
             <ul className="mt-5 space-y-3">
               {categories.map((category) => (
                 <li key={category._id}>
                   <a
                     href={`/shop?category=${category.slug}`}
-                    className="font-serif text-lg text-ivory/80 transition-colors hover:text-gold-soft"
+                    className="text-ivory/80 transition-colors hover:text-gold-soft"
                   >
                     {category.name}
                   </a>
@@ -93,13 +89,11 @@ export async function Footer() {
 
         <RevealOnScroll delay={160}>
           <div>
-            <h3 className="font-sans text-[0.7rem] tracking-[0.28em] text-gold-soft uppercase">
-              Contact
-            </h3>
+            <h3 className="font-serif text-2xl text-ivory">Contact</h3>
             <ul className="mt-5 space-y-4 text-ivory/80">
               <li className="flex items-start gap-3">
                 <MapPin size={16} className="mt-1 shrink-0 text-gold-soft" />
-                <span className="font-serif text-lg leading-snug">
+                <span className="leading-snug">
                   {SITE_CONTACT.locationLine}
                 </span>
               </li>
@@ -109,7 +103,7 @@ export async function Footer() {
                   href={SITE_CONTACT.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-serif text-lg hover:text-gold-soft"
+                  className="hover:text-gold-soft"
                 >
                   {SITE_CONTACT.phoneDisplay}
                 </a>
@@ -118,7 +112,7 @@ export async function Footer() {
                 <Mail size={16} className="text-gold-soft" />
                 <a
                   href={`mailto:${SITE_CONTACT.email}`}
-                  className="break-all font-serif text-lg hover:text-gold-soft"
+                  className="break-all hover:text-gold-soft"
                 >
                   {SITE_CONTACT.email}
                 </a>
@@ -131,12 +125,10 @@ export async function Footer() {
       <RevealOnScroll direction="fade">
         <div className="border-t border-ivory/10">
           <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-2 px-4 py-5 text-center sm:gap-3 md:flex-row md:px-8 md:text-left">
-            <p className="font-sans text-[0.62rem] tracking-[0.12em] text-ivory/50 uppercase sm:text-[0.68rem] sm:tracking-[0.18em]">
+            <p className="text-sm text-ivory/50">
               © {new Date().getFullYear()} Sultani Arts. All rights reserved.
             </p>
-            <p className="font-sans text-[0.62rem] tracking-[0.12em] text-ivory/50 uppercase sm:text-[0.68rem] sm:tracking-[0.18em]">
-              Art · Calligraphy · Culture
-            </p>
+            <p className="text-sm text-ivory/50">Art · Calligraphy · Culture</p>
           </div>
         </div>
       </RevealOnScroll>
